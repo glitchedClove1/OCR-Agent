@@ -6,7 +6,7 @@ for the `total_etc` change.
 
 ## In one minute
 
-- The project is now a **git repository** (7 commits, branch `main`). It isn't on GitHub yet: that needs you.
+- The project is now a **git repository** (8 commits, branch `main`). It isn't on GitHub yet: that needs you.
 - New **README.md** with a pipeline diagram, a results table, how to run it, and limitations.
 - New **demo web page**: `python -m ocr_agent demo` lets you drop a photo and see the items, amounts, checks
   and JSON. It comes with 3 sample receipts.
