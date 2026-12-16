@@ -54,12 +54,19 @@ def _section(gt_parse: dict, key: str) -> dict:
     return sec
 
 
-def gt_amounts(gt_parse: dict) -> dict[str, set[int]]:
-    """For each field, the set of acceptable values (empty set = the receipt doesn't have it)."""
+def _amount_set(values) -> set[int]:
+    return {v for v in (parse_amount(x) for x in _as_list(values)) if v is not None}
+
+
+def gt_amounts(gt_parse: dict, strict: bool = False) -> dict[str, set[int]]:
+    """For each field, the set of acceptable values (empty set = the receipt doesn't have it).
+    Decision #65: when CORD has no total_price but has total_etc (a printed total filed under another
+    label), total_etc is the total. strict=True gives the old rule (total_price only)."""
     out = {}
     for field, (section, key) in GT_LOCATION.items():
-        vals = {parse_amount(v) for v in _as_list(_section(gt_parse, section).get(key))}
-        out[field] = {v for v in vals if v is not None}
+        out[field] = _amount_set(_section(gt_parse, section).get(key))
+    if not strict and not out["total"]:
+        out["total"] = _amount_set(_section(gt_parse, "total").get("total_etc"))
     return out
 
 
@@ -158,8 +165,11 @@ def score_fields(data: ReceiptData | None, gt_parse: dict) -> dict:
     for f in AMOUNT_FIELDS:
         pred = parse_amount(getattr(data, f))
         correct[f] = (pred in gt[f]) if gt[f] else (pred is None)   # decision #43
+    strict = gt_amounts(gt_parse, strict=True)["total"]
+    pred_total = parse_amount(data.total)
+    correct_total_strict = (pred_total in strict) if strict else (pred_total is None)
     p_items, g_items = pred_items(data), gt_items(gt_parse)
-    return {"correct": correct, "has": {f: bool(gt[f]) for f in AMOUNT_FIELDS},
+    return {"correct": correct, "total_strict": correct_total_strict, "has": {f: bool(gt[f]) for f in AMOUNT_FIELDS},
             "items_tp": match_items(p_items, g_items), "items_pred": len(p_items), "items_gt": len(g_items),
             "items_pred_sub": count_sub_items(p_items, g_items, gt_sub_names(gt_parse))}
 
@@ -178,6 +188,8 @@ def summarise_fields(rows: list[dict]) -> dict:
     nsub = sum(r.get("items_pred_sub", 0) for r in rows)
     p2 = tp / (npred - nsub) if npred - nsub else 0.0
     f1_2 = 2 * p2 * rc / (p2 + rc) if p2 + rc else 0.0
+    if n:
+        acc["total_strict"] = round(sum(r.get("total_strict", r["correct"]["total"]) for r in rows) / n, 4)
     return {"accuracy": acc,
             "receipts_with_field": {f: sum(r["has"][f] for r in rows) for f in AMOUNT_FIELDS},
             "items": {"precision": round(p, 4), "recall": round(rc, 4), "f1": round(f1, 4),

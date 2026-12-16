@@ -114,3 +114,15 @@ def test_predicted_sub_item_is_neutral():
     items = summarise_fields([s])["items"]
     assert items["precision"] == pytest.approx(1 / 3, abs=1e-3)
     assert items["precision_subs_neutral"] == 0.5          # NAPKIN still counts as an extra item
+
+
+def test_total_etc_is_total_when_total_price_missing():
+    from ocr_agent.fields import gt_amounts, score_fields
+    from ocr_agent.schema import ReceiptData
+    gt = {"total": {"total_etc": "70,000", "cashprice": "70,000"}}
+    assert gt_amounts(gt)["total"] == {70000}
+    assert gt_amounts(gt, strict=True)["total"] == set()
+    s = score_fields(ReceiptData(total=70000), gt)
+    assert s["correct"]["total"] is True and s["total_strict"] is False
+    # total_price wins when both exist
+    assert gt_amounts({"total": {"total_price": "5", "total_etc": "7"}})["total"] == {5}

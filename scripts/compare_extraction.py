@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-FIELDS = ["total", "subtotal", "tax", "service", "discount", "cash", "change"]
+FIELDS = ["total", "total_strict", "subtotal", "tax", "service", "discount", "cash", "change"]
 TARGETS = {"total": 0.90, "tax": 0.85, "discount": 0.90, "item_f1": 0.60}   # decision #52
 
 
@@ -37,14 +37,17 @@ def rescore(run_dir: Path, split: str) -> dict:
 def row(run_dir: Path) -> dict:
     s = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     fields = rescore(run_dir, s["split"])
-    model = s.get("model", "?").replace("qwen3:", "q")
-    opts = "".join(f" {k}={v}" for k, v in s["settings"].get("llm_options", {}).items())
-    r = {"run": run_dir.name, "prompt": f"{model} {s.get('prompt_label', '?')}{opts}"}
+    prod = s.get("production")            # end-to-end runs (scripts/final_test_run.py) store settings here
+    model = (s.get("model") or (prod or {}).get("model", "?")).replace("qwen3:", "q")
+    llm_opts = (s.get("settings") or prod or {}).get("llm_options", {})
+    opts = "".join(f" {k}={v}" for k, v in llm_opts.items())
+    label = s.get("prompt_label") or (prod or {}).get("fixes", "?")
+    r = {"run": run_dir.name, "prompt": f"{"e2e " if prod else ""}{model} {label}{opts}"}
     r.update({f: fields["accuracy"][f] for f in FIELDS})
     r["item_f1"] = fields["items"]["f1"]
     r["item_f1_subs_neutral"] = fields["items"]["f1_subs_neutral"]
-    r["checks_final"] = s["agent"]["passed_checks_final"]
-    r["s_per_receipt"] = s["speed"]["s_per_receipt"]
+    r["checks_final"] = s["agent"]["passed_checks_final"] if "agent" in s else None
+    r["s_per_receipt"] = s["speed"].get("s_per_receipt") or s["speed"].get("total_s_per_receipt")
     return r
 
 
