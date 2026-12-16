@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
+from .postprocess import snap_amounts
 from .schema import ReceiptData
 from .text import TextBox, pred_lines
 
@@ -54,6 +55,7 @@ FIXES = {
     "F7": "a printed 0 is 0, not null",
     "F8": "price is the line total; a count glued to the name is split off",
     "F9": "topping/option lines belong to their item, they are not separate items",
+    "P1": "Python, not prompt: an amount printed with 2 decimals (9.500,00) that the model read x100 is snapped back (decision #64)",
 }
 
 # Decision #55: train receipts 106 and 477. OCR text = what our mobile OCR config produced for them;
@@ -186,6 +188,7 @@ class ExtractionResult:
     prompt_tokens: int = 0
     output_tokens: int = 0
     transcript: list[dict] = field(default_factory=list)
+    snap_changes: list[str] = field(default_factory=list)   # P1 corrections made on the final answer
 
     @property
     def passed_checks(self) -> bool:
@@ -198,8 +201,9 @@ def extract(boxes: list[TextBox], model: str, client=None, max_retries: int = MA
     """Run version A on one receipt's OCR output, with prompt v1 + the given fixes (decision #53)."""
     import ollama
     client = client or ollama.Client()
+    text = ocr_text(boxes)
     messages = [{"role": "system", "content": build_prompt(fixes)}, *example_messages(fixes),
-                {"role": "user", "content": "OCR text:\n" + ocr_text(boxes)}]
+                {"role": "user", "content": "OCR text:\n" + text}]
     res = ExtractionResult(data=None)
     t0 = time.perf_counter()
     for attempt in range(1, max_retries + 2):
@@ -217,6 +221,8 @@ def extract(boxes: list[TextBox], model: str, client=None, max_retries: int = MA
             res.invalid_json += 1
             feedback = f"Your answer was not valid JSON for the schema: {str(e)[:300]}. Answer again."
         else:
+            if "P1" in fixes:
+                data, res.snap_changes = snap_amounts(data, text)
             res.data = data
             res.check_errors = check_receipt(data)
             if attempt == 1:

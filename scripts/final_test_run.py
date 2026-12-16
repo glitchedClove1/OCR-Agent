@@ -1,6 +1,10 @@
-"""Decision #41: the one end-to-end run on the TEST split (live OCR + extraction, production settings).
+"""End-to-end run: live OCR + extraction with production settings, scored against CORD.
 
-    python scripts/final_test_run.py [--ocr-device cpu|gpu:0] [--limit N]
+Decision #41 used it once on the TEST split (done, decision #63). Since decision #64 the default split is
+validation, so the test split can only be used by asking for it explicitly with --split test.
+
+    python scripts/final_test_run.py [--split validation|train|test] [--ocr-device gpu:0|cpu] [--limit N]
+                                     [--ids 29,58,...] [--add-fix P1] [--drop-fix P1] [--tag name]
 
 Uses exactly what `python -m ocr_agent extract` uses (ocr_agent/pipeline.py PRODUCTION), scores the fields
 against CORD, and writes results/runs/<stamp>_test_endtoend_<device>/ (summary.json, outputs.jsonl).
@@ -35,24 +39,35 @@ def gpu_used_mb() -> int | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ocr-device", default="cpu")
+    ap.add_argument("--ocr-device", default="gpu:0")
     ap.add_argument("--limit", type=int)
-    ap.add_argument("--split", default="test")
+    ap.add_argument("--split", default="validation")
+    ap.add_argument("--ids", help="comma-separated image ids: only these receipts")
+    ap.add_argument("--add-fix", action="append", default=[])
+    ap.add_argument("--drop-fix", action="append", default=[])
+    ap.add_argument("--tag", default="", help="extra text for the run folder name")
     args = ap.parse_args()
+    fixes = (set(PRODUCTION["fixes"]) | set(args.add_fix)) - set(args.drop_fix)
+    ids = {int(x) for x in args.ids.split(",")} if args.ids else None
 
     started = datetime.now()
-    run_dir = Path("results/runs") / f"{started:%Y%m%d-%H%M}_{args.split}_endtoend_ocr-{args.ocr_device.replace(':', '')}"
+    run_dir = Path("results/runs") / f"{started:%Y%m%d-%H%M}_{args.split}_endtoend_{prompt_label(fixes)}_ocr-{args.ocr_device.replace(':', '')}"
+    if args.tag:
+        run_dir = run_dir.with_name(run_dir.name + "_" + args.tag)
     if args.limit:
         run_dir = run_dir.with_name(run_dir.name + f"_n{args.limit}")
     run_dir.mkdir(parents=True)
     engine = OcrEngine(PRODUCTION["ocr_config"], device=args.ocr_device)
     rows, ocr_s, llm_s, peak = [], [], [], 0
     with open(run_dir / "outputs.jsonl", "w", encoding="utf-8") as f:
-        for i, r in enumerate(iter_receipts(args.split, limit=args.limit), start=1):
+        receipts = (r for r in iter_receipts(args.split) if ids is None or r.image_id in ids)
+        for i, r in enumerate(receipts, start=1):
+            if args.limit and i > args.limit:
+                break
             t0 = time.perf_counter()
             boxes = engine.read(r.image())
             ocr_s.append(time.perf_counter() - t0)
-            res = extract(boxes, PRODUCTION["model"], think=PRODUCTION["think"], fixes=PRODUCTION["fixes"],
+            res = extract(boxes, PRODUCTION["model"], think=PRODUCTION["think"], fixes=frozenset(fixes),
                           llm_options=PRODUCTION["llm_options"])
             llm_s.append(res.seconds)
             s = score_fields(res.data, r.gt_parse)
@@ -60,7 +75,7 @@ def main() -> None:
             peak = max(peak, gpu_used_mb() or 0)
             f.write(json.dumps({"image_id": r.image_id, "data": res.data.model_dump() if res.data else None,
                                 "ocr_text": ocr_text(boxes), "attempts": res.attempts,
-                                "passed_checks": res.passed_checks, "ocr_seconds": round(ocr_s[-1], 2),
+                                "passed_checks": res.passed_checks, "snap_changes": res.snap_changes, "ocr_seconds": round(ocr_s[-1], 2),
                                 "llm_seconds": round(res.seconds, 2), "correct": s["correct"],
                                 "items": [s["items_tp"], s["items_pred"], s["items_gt"]]},
                                ensure_ascii=False) + "\n")
@@ -70,7 +85,8 @@ def main() -> None:
     summary = {
         "run": run_dir.name, "kind": "end-to-end (decision #41)", "split": args.split, "n_receipts": n,
         "started": started.isoformat(timespec="seconds"),
-        "production": {**PRODUCTION, "fixes": prompt_label(PRODUCTION["fixes"])}, "ocr_device": args.ocr_device,
+        "production": {**PRODUCTION, "fixes": prompt_label(fixes)}, "ocr_device": args.ocr_device,
+        "ids": sorted(ids) if ids else None,
         "fields": summarise_fields(rows),
         "speed": {"ocr_s_per_receipt": round(sum(ocr_s) / n, 2), "llm_s_per_receipt": round(sum(llm_s) / n, 2),
                   "total_s_per_receipt": round((sum(ocr_s) + sum(llm_s)) / n, 2),
