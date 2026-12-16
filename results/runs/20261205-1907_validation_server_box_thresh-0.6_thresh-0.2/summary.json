@@ -1,0 +1,93 @@
+{
+  "run": "20261205-1907_validation_server_box_thresh-0.6_thresh-0.2",
+  "split": "validation",
+  "config": "server",
+  "n_receipts": 100,
+  "started": "2026-12-05T19:07:19",
+  "ocr_params": {
+    "text_detection_model_name": "PP-OCRv5_server_det",
+    "text_recognition_model_name": "PP-OCRv5_server_rec",
+    "use_doc_orientation_classify": false,
+    "use_doc_unwarping": false,
+    "use_textline_orientation": false,
+    "text_det_limit_type": "max",
+    "text_det_limit_side_len": 2000,
+    "text_det_box_thresh": 0.6,
+    "text_det_thresh": 0.2
+  },
+  "overrides": {
+    "text_det_box_thresh": 0.6,
+    "text_det_thresh": 0.2
+  },
+  "harness": {
+    "line_overlap": 0.5,
+    "label_coverage": 0.5,
+    "deskew": true,
+    "max_tilt_deg": 30.0,
+    "headline": "filtered, pooled",
+    "warmup": true
+  },
+  "versions": {
+    "ocr_agent": "0.1.0",
+    "paddlepaddle-gpu": "3.4.0",
+    "paddleocr": "3.8.0",
+    "jiwer": "4.0.0",
+    "python": "3.12.13"
+  },
+  "ocr": {
+    "filtered": {
+      "cer": 0.051,
+      "wer": 0.216,
+      "cer_mean": 0.0491,
+      "wer_mean": 0.2086
+    },
+    "raw": {
+      "cer": 0.0893,
+      "wer": 0.2634,
+      "cer_mean": 0.0922,
+      "wer_mean": 0.2662
+    }
+  },
+  "detection": {
+    "missed_words": {
+      "single digit": {
+        "missed": 39,
+        "total": 289
+      },
+      "short number": {
+        "missed": 0,
+        "total": 40
+      },
+      "price/number": {
+        "missed": 2,
+        "total": 641
+      },
+      "single char": {
+        "missed": 0,
+        "total": 29
+      },
+      "word": {
+        "missed": 3,
+        "total": 1187
+      }
+    },
+    "missed_words_total": {
+      "missed": 44,
+      "total": 2186
+    },
+    "extra_boxes": 302
+  },
+  "fields": null,
+  "speed": {
+    "model_load_s": 14.36,
+    "warmup_s": 1.68,
+    "ocr_s_per_receipt": 0.552,
+    "ocr_s_max": 1.953,
+    "total_ocr_s": 55.2
+  },
+  "memory": {
+    "peak_allocated_mb": 2638,
+    "peak_reserved_mb": 5179,
+    "peak_ram_mb": 2899
+  }
+}

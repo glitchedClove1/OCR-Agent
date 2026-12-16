@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Dataset (2.2 GB, downloaded by scripts/setup_venv.ps1 / ocr_agent.data)
+data/
+
+# Large per-run debug images (re-creatable with scripts/inspect_run.py)
+results/runs/*/viz/
+results/runs/*_PARTIAL/
+
+# Local tooling / OS
+.claude/settings.local.json
+*.log
+!results/setup.log
+Thumbs.db
+.vscode/

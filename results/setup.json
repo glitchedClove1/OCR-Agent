@@ -1,0 +1,18 @@
+﻿{
+    "timestamp":  "2026-12-04T14:39:38",
+    "python":  "Python 3.12.13",
+    "paddle_gpu":  "Version: 3.4.0",
+    "checks":  {
+                   "paddle_version":  "3.4.0",
+                   "compiled_with_cuda":  true,
+                   "cuda_version":  "12.9",
+                   "cudnn_version":  "9.9.0",
+                   "device":  "gpu:0",
+                   "run_check_ok":  true,
+                   "run_check_seconds":  1.8,
+                   "paddleocr_import_ok":  true,
+                   "paddleocr_version":  "3.8.0"
+               },
+    "install_minutes":  0.1,
+    "venv_size_gb":  5.21
+}

@@ -1,0 +1,54 @@
+{
+  "run": "20261205-1822_validation_mobile",
+  "split": "validation",
+  "config": "mobile",
+  "n_receipts": 100,
+  "started": "2026-12-05T18:22:19",
+  "ocr_params": {
+    "text_detection_model_name": "PP-OCRv5_mobile_det",
+    "text_recognition_model_name": "PP-OCRv5_mobile_rec",
+    "use_doc_orientation_classify": false,
+    "use_doc_unwarping": false,
+    "use_textline_orientation": false
+  },
+  "harness": {
+    "line_overlap": 0.5,
+    "label_coverage": 0.5,
+    "headline": "filtered, pooled",
+    "warmup": true
+  },
+  "versions": {
+    "ocr_agent": "0.1.0",
+    "paddlepaddle-gpu": "3.4.0",
+    "paddleocr": "3.8.0",
+    "jiwer": "4.0.0",
+    "python": "3.12.13"
+  },
+  "ocr": {
+    "filtered": {
+      "cer": 0.0618,
+      "wer": 0.2361,
+      "cer_mean": 0.0613,
+      "wer_mean": 0.2319
+    },
+    "raw": {
+      "cer": 0.1038,
+      "wer": 0.2777,
+      "cer_mean": 0.1061,
+      "wer_mean": 0.2818
+    }
+  },
+  "fields": null,
+  "speed": {
+    "model_load_s": 29.59,
+    "warmup_s": 1.56,
+    "ocr_s_per_receipt": 0.206,
+    "ocr_s_max": 0.71,
+    "total_ocr_s": 20.6
+  },
+  "memory": {
+    "peak_allocated_mb": 879,
+    "peak_reserved_mb": 1451,
+    "peak_ram_mb": 3239
+  }
+}

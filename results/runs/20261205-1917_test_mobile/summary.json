@@ -1,0 +1,89 @@
+{
+  "run": "20261205-1917_test_mobile",
+  "split": "test",
+  "config": "mobile",
+  "n_receipts": 100,
+  "started": "2026-12-05T19:17:13",
+  "ocr_params": {
+    "text_detection_model_name": "PP-OCRv5_mobile_det",
+    "text_recognition_model_name": "PP-OCRv5_mobile_rec",
+    "use_doc_orientation_classify": false,
+    "use_doc_unwarping": false,
+    "use_textline_orientation": false,
+    "text_det_limit_type": "max",
+    "text_det_limit_side_len": 2000,
+    "text_det_box_thresh": 0.4
+  },
+  "overrides": {},
+  "harness": {
+    "line_overlap": 0.5,
+    "label_coverage": 0.5,
+    "deskew": true,
+    "max_tilt_deg": 30.0,
+    "headline": "filtered, pooled",
+    "warmup": true
+  },
+  "versions": {
+    "ocr_agent": "0.1.0",
+    "paddlepaddle-gpu": "3.4.0",
+    "paddleocr": "3.8.0",
+    "jiwer": "4.0.0",
+    "python": "3.12.13"
+  },
+  "ocr": {
+    "filtered": {
+      "cer": 0.0672,
+      "wer": 0.2711,
+      "cer_mean": 0.068,
+      "wer_mean": 0.2647
+    },
+    "raw": {
+      "cer": 0.1339,
+      "wer": 0.3411,
+      "cer_mean": 0.1355,
+      "wer_mean": 0.3387
+    }
+  },
+  "detection": {
+    "missed_words": {
+      "single digit": {
+        "missed": 67,
+        "total": 291
+      },
+      "short number": {
+        "missed": 1,
+        "total": 37
+      },
+      "price/number": {
+        "missed": 6,
+        "total": 696
+      },
+      "single char": {
+        "missed": 0,
+        "total": 31
+      },
+      "word": {
+        "missed": 1,
+        "total": 1301
+      }
+    },
+    "missed_words_total": {
+      "missed": 75,
+      "total": 2356
+    },
+    "extra_boxes": 300
+  },
+  "fields": null,
+  "speed": {
+    "model_load_s": 11.44,
+    "warmup_s": 1.34,
+    "ocr_s_per_receipt": 0.207,
+    "ocr_s_max": 0.612,
+    "total_ocr_s": 20.7
+  },
+  "memory": {
+    "peak_allocated_mb": 454,
+    "peak_reserved_mb": 1048,
+    "peak_ram_mb": 2164
+  }
+}

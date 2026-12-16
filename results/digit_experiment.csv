@@ -1,0 +1,17 @@
+run,config,thresh,box_thresh,cer,wer,cer_raw,digits_missed,digits_total,words_missed,extra_boxes,s_per_receipt,vram_reserved_mb
+20261205-1859_validation_mobile_box_thresh-0.6_thresh-0.2,mobile,0.2,0.6,0.0508,0.2236,0.0962,83,289,89,171,0.188,653
+20261205-1900_validation_mobile_box_thresh-0.5_thresh-0.2,mobile,0.2,0.5,0.0504,0.2236,0.0997,70,289,75,215,0.184,653
+20261205-1900_validation_mobile_box_thresh-0.4_thresh-0.2,mobile,0.2,0.4,0.0498,0.2209,0.101,65,289,69,260,0.194,653
+20261205-1901_validation_mobile_box_thresh-0.3_thresh-0.2,mobile,0.2,0.3,0.0496,0.2209,0.1016,64,289,68,291,0.196,653
+20261205-1857_validation_mobile_box_thresh-0.6,mobile,0.3,0.6,0.0511,0.2263,0.0954,80,289,86,190,0.178,653
+20261205-1857_validation_mobile_box_thresh-0.5,mobile,0.3,0.5,0.049,0.2218,0.0962,69,289,74,240,0.18,653
+20261205-1858_validation_mobile_box_thresh-0.4,mobile,0.3,0.4,0.0486,0.2205,0.0974,64,289,69,272,0.183,653
+20261205-1859_validation_mobile_box_thresh-0.3,mobile,0.3,0.3,0.0486,0.2205,0.0982,64,289,69,292,0.19,653
+20261205-1907_validation_server_box_thresh-0.6_thresh-0.2,server,0.2,0.6,0.051,0.216,0.0893,39,289,44,302,0.552,5179
+20261205-1908_validation_server_box_thresh-0.5_thresh-0.2,server,0.2,0.5,0.0491,0.2129,0.0916,33,289,35,360,0.553,5180
+20261205-1909_validation_server_box_thresh-0.4_thresh-0.2,server,0.2,0.4,0.0489,0.212,0.0931,32,289,34,409,0.557,5179
+20261205-1911_validation_server_box_thresh-0.3_thresh-0.2,server,0.2,0.3,0.0503,0.2147,0.0959,31,289,33,437,0.56,5179
+20261205-1902_validation_server_box_thresh-0.6,server,0.3,0.6,0.0507,0.2151,0.0888,38,289,43,329,0.551,5179
+20261205-1903_validation_server_box_thresh-0.5,server,0.3,0.5,0.0497,0.2165,0.0921,34,289,36,386,0.556,5180
+20261205-1904_validation_server_box_thresh-0.4,server,0.3,0.4,0.0496,0.216,0.0951,33,289,35,429,0.566,5179
+20261205-1905_validation_server_box_thresh-0.3,server,0.3,0.3,0.0509,0.2174,0.0972,33,289,35,444,0.572,5179

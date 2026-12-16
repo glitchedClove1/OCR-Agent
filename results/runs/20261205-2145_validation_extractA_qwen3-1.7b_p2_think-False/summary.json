@@ -1,0 +1,68 @@
+{
+  "run": "20261205-2145_validation_extractA_qwen3-1.7b_p2_think-False",
+  "kind": "extraction A",
+  "split": "validation",
+  "model": "qwen3:1.7b",
+  "think": false,
+  "n_receipts": 100,
+  "started": "2026-12-05T21:45:40",
+  "ocr_run": "20261205-1858_validation_mobile_box_thresh-0.4",
+  "ocr_config": "mobile",
+  "settings": {
+    "max_retries": 2,
+    "rel_tolerance": 0.01,
+    "temperature": 0.0,
+    "structured_output": true
+  },
+  "prompt_version": 2,
+  "prompt": "You extract data from the OCR text of one receipt (Indonesian shops, amounts in rupiah). The text is\nread line by line, top to bottom, and can contain reading mistakes and lines that are not part of the purchase.\nUse JSON null for anything not printed (never the text \"null\", never 0 as a placeholder).\n\nmerchant: shop name if printed, else null.      date: the date as printed, else null.\n\nitems: only purchased products, in order. NOT items: total, subtotal, tax, service, discount, payment,\nchange, item counts (\"ITEMS: 3\", \"QTY\"), card numbers, header/footer text, lines that are only a number\nor a percentage.\n  - name: product name as printed, without its count and price.\n  - count: the quantity printed with the item (\"2\", \"2x\", \"x2\"), else null. Never taken from a price.\n  - price: the amount for that line (count x unit price). If two amounts are printed, take the\n    line total (usually the right-most).\n\nTake each amount only from a line with a matching label:\n  total: TOTAL, Grand Total, Total Bayar, Jumlah. Almost every receipt prints one: look for it.\n  subtotal: SUBTOTAL, Sub Total. Never copy the total into it.\n  tax: TAX, PB1, Pajak, PPN. PB1 is Indonesian restaurant tax: \"PB1 10% 1,500\" means tax 1500.\n  service: SERVICE, Service Charge, SC.\n  discount: DISCOUNT, DISC, Potongan, Promo. \"50%\" or \"10%\" is a rate, never an amount.\n  cash: CASH, Tunai.     change: CHANGE, Kembali, Kembalian.\n\nAmounts are whole numbers without separators or currency: \"45.500\", \"45,500\" and \"Rp 45.500\" all\nbecome 45500. Copy amounts exactly as printed; never calculate or invent one.",
+  "versions": {
+    "ocr_agent": "0.1.0",
+    "ollama-python": "0.6.5"
+  },
+  "fields": {
+    "accuracy": {
+      "subtotal": 0.36,
+      "tax": 0.58,
+      "service": 0.87,
+      "discount": 0.94,
+      "total": 0.48,
+      "cash": 0.53,
+      "change": 0.62
+    },
+    "receipts_with_field": {
+      "subtotal": 67,
+      "tax": 47,
+      "service": 13,
+      "discount": 6,
+      "total": 98,
+      "cash": 64,
+      "change": 64
+    },
+    "items": {
+      "precision": 0.4126,
+      "recall": 0.5339,
+      "f1": 0.4655,
+      "tp": 118,
+      "predicted": 286,
+      "ground_truth": 221
+    }
+  },
+  "agent": {
+    "passed_checks_first_try": 0.63,
+    "passed_checks_final": 0.63,
+    "mean_attempts": 1.74,
+    "receipts_retried": 37,
+    "invalid_json_answers": 0,
+    "no_valid_json": 0
+  },
+  "speed": {
+    "s_per_receipt": 3.59,
+    "s_max": 17.56,
+    "prompt_tokens_mean": 1303,
+    "output_tokens_mean": 269
+  },
+  "memory": {
+    "llm_vram_mb": 1624
+  }
+}

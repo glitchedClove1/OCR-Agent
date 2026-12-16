@@ -1,0 +1,57 @@
+{
+  "run": "20261216-2016_test_endtoend_ocr-gpu0",
+  "kind": "end-to-end (decision #41)",
+  "split": "test",
+  "n_receipts": 100,
+  "started": "2026-12-16T20:16:10",
+  "production": {
+    "ocr_config": "mobile",
+    "model": "qwen3:4b",
+    "think": false,
+    "fixes": "p1+EXF2F6F8F9",
+    "llm_options": {
+      "num_gpu": 99
+    }
+  },
+  "ocr_device": "gpu:0",
+  "fields": {
+    "accuracy": {
+      "subtotal": 0.93,
+      "tax": 0.94,
+      "service": 1.0,
+      "discount": 0.94,
+      "total": 0.87,
+      "cash": 0.94,
+      "change": 0.93
+    },
+    "receipts_with_field": {
+      "subtotal": 65,
+      "tax": 41,
+      "service": 12,
+      "discount": 6,
+      "total": 95,
+      "cash": 67,
+      "change": 56
+    },
+    "items": {
+      "precision": 0.6421,
+      "recall": 0.6932,
+      "f1": 0.6667,
+      "tp": 174,
+      "predicted": 271,
+      "ground_truth": 251,
+      "predicted_sub_items": 13,
+      "precision_subs_neutral": 0.6744,
+      "f1_subs_neutral": 0.6837
+    }
+  },
+  "speed": {
+    "ocr_s_per_receipt": 1.08,
+    "llm_s_per_receipt": 8.4,
+    "total_s_per_receipt": 9.48,
+    "llm_s_max": 31.97
+  },
+  "memory": {
+    "gpu_peak_mb_whole_card": 3917
+  }
+}
