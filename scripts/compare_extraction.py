@@ -46,7 +46,8 @@ def row(run_dir: Path) -> dict:
     r.update({f: fields["accuracy"][f] for f in FIELDS})
     r["item_f1"] = fields["items"]["f1"]
     r["item_f1_subs_neutral"] = fields["items"]["f1_subs_neutral"]
-    r["checks_final"] = s["agent"]["passed_checks_final"] if "agent" in s else None
+    r["checks_final"] = (s["agent"]["passed_checks_final"] if isinstance(s.get("agent"), dict)
+                         else s.get("checks_passed"))
     r["s_per_receipt"] = s["speed"].get("s_per_receipt") or s["speed"].get("total_s_per_receipt")
     return r
 
