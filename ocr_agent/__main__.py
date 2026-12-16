@@ -1,4 +1,4 @@
-"""Command line: python -m ocr_agent eval --split test --config server"""
+"""Command line: python -m ocr_agent {extract,demo,eval,agent-eval} ...  (see README.md)"""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +14,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     ev = sub.add_parser("eval", help="benchmark an OCR config on a CORD split")
-    ev.add_argument("--split", choices=SPLITS, default="test")
+    ev.add_argument("--split", choices=SPLITS, default="validation")  # test only when asked (#25)
     ev.add_argument("--config", choices=sorted(CONFIGS), required=True)
     ev.add_argument("--limit", type=int, default=None, help="only the first N receipts (quick checks)")
     ev.add_argument("--device", default="gpu:0", help="gpu:0 or cpu")
@@ -37,7 +37,15 @@ def main() -> None:
     ex.add_argument("--ocr-device", default="gpu:0", help="gpu:0 (default, 1 s/photo) or cpu (5-12 s/photo, use if the GPU is busy)")
     ex.add_argument("--model", default=None, help="override the Ollama model (default: production model)")
 
+    dm = sub.add_parser("demo", help="local web page: drop a photo, see the JSON and the checks")
+    dm.add_argument("--ocr-device", default="gpu:0")
+    dm.add_argument("--port", type=int, default=7860)
+
     args = parser.parse_args()
+    if args.command == "demo":
+        from .demo import main as demo_main
+        demo_main(args.ocr_device, args.port)
+        return
     if args.command == "extract":
         missing = [str(p) for p in args.images if not p.is_file()]
         if missing:

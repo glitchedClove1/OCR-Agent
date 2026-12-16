@@ -28,32 +28,46 @@ def load_image(path: Path) -> Image.Image:
     return ImageOps.exif_transpose(Image.open(path)).convert("RGB")
 
 
+class Pipeline:
+    """OCR engine loaded once, then any number of photos -> result dicts (used by the CLI and the demo)."""
+
+    def __init__(self, ocr_device: str = "gpu:0", model: str | None = None, llm_options: dict | None = None):
+        from .ocr import OcrEngine
+        self.model = model or PRODUCTION["model"]
+        self.llm_options = PRODUCTION["llm_options"] if llm_options is None else llm_options
+        self.engine = OcrEngine(PRODUCTION["ocr_config"], device=ocr_device)
+
+    def read(self, image: Image.Image) -> dict:
+        """One photo (already EXIF-rotated) -> OCR text, receipt JSON, checks. Raises on failure."""
+        from .extract import extract, ocr_text
+        out: dict = {}
+        t0 = time.perf_counter()
+        boxes = self.engine.read(image)
+        out["ocr_seconds"] = round(time.perf_counter() - t0, 2)
+        out["ocr_text"] = ocr_text(boxes)
+        res = extract(boxes, self.model, think=PRODUCTION["think"], fixes=PRODUCTION["fixes"],
+                      llm_options=self.llm_options)
+        out.update({
+            "receipt": res.data.model_dump() if res.data else None,
+            "checks_passed": res.passed_checks,      # False = the amounts don't add up: review by hand
+            "check_errors": res.check_errors,
+            "attempts": res.attempts,
+            "llm_seconds": round(res.seconds, 2),
+        })
+        if res.snap_changes:
+            out["amount_corrections"] = res.snap_changes
+        return out
+
+
 def extract_images(paths: list[Path], ocr_device: str = "gpu:0", model: str | None = None,
                    llm_options: dict | None = None) -> list[dict]:
     """Run the full pipeline on each image; returns one result dict per image (never raises per image)."""
-    from .extract import extract, ocr_text
-    from .ocr import OcrEngine
-
-    model = model or PRODUCTION["model"]
-    llm_options = PRODUCTION["llm_options"] if llm_options is None else llm_options
-    engine = OcrEngine(PRODUCTION["ocr_config"], device=ocr_device)
+    pipe = Pipeline(ocr_device, model, llm_options)
     results = []
     for path in paths:
         out: dict = {"file": str(path)}
         try:
-            t0 = time.perf_counter()
-            boxes = engine.read(load_image(path))
-            out["ocr_seconds"] = round(time.perf_counter() - t0, 2)
-            out["ocr_text"] = ocr_text(boxes)
-            res = extract(boxes, model, think=PRODUCTION["think"], fixes=PRODUCTION["fixes"],
-                          llm_options=llm_options)
-            out.update({
-                "receipt": res.data.model_dump() if res.data else None,
-                "checks_passed": res.passed_checks,      # False = the amounts don't add up: review by hand
-                "check_errors": res.check_errors,
-                "attempts": res.attempts,
-                "llm_seconds": round(res.seconds, 2),
-            })
+            out.update(pipe.read(load_image(path)))
         except Exception as e:  # noqa: BLE001 - one bad file must not stop the batch
             out["error"] = f"{type(e).__name__}: {e}"
         results.append(out)
