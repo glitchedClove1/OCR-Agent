@@ -76,3 +76,21 @@ def test_agent_stops_after_first_answer_when_checks_pass():
     client.script = [client.script[3]]
     res = run_agent(Image.new("RGB", (300, 120)), BOXES, FakeOcr(), "fake", client=client)
     assert not res.used_agent and res.attempts == 1 and len(client.calls) == 1
+
+
+def test_amount_spans_finds_amount_lines():
+    from ocr_agent.agent import Line, amount_spans
+    from ocr_agent.schema import ReceiptData
+    lines = [Line(t, (0, 0, 1, 1)) for t in ["SHOP", "KOPI 13,636", "PB1 1,364", "Total: 15,00", "THANK YOU"]]
+    assert amount_spans(lines, ReceiptData(subtotal=13636)) == [(2, 4)]
+
+
+def test_fallback_rereads_when_model_calls_no_tool():
+    client = FakeClient()
+    client.script[1] = _resp("Okay, let's think about this for a very long time...")   # no tool call
+    del client.script[2]
+    res = run_agent(Image.new("RGB", (300, 120)), BOXES, FakeOcr(), "fake", client=client)
+    assert res.auto_rereads == 1 and res.data.total == 15000
+    final_msgs = client.calls[-1]["messages"]
+    assert not any("very long time" in m["content"] for m in final_msgs)          # free text dropped
+    assert any("zoomed into the photo" in m["content"] for m in final_msgs)

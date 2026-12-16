@@ -49,4 +49,4 @@ same budget as A's 2 retries.
 the checks failed (13 636 + 1 364 = 15 000, not 1500). B called `reread_lines(5, 7)`, got back
 `Total: 15,000`, answered 15 000, and the checks passed.
 
-Results on the full validation split: see section 3 (filled in after the runs).
+**Status (17 Dec):** first version failed (with tools on, the model wrote long free text and invented receipts); fixed in v2 (300-token cap, free text dropped, Python re-reads the amount lines if the model calls no tool). On the 9 hardest validation receipts v2 is about even with A on fields (58 vs 59 of 63) and passes the checks on 3 vs 0, but the model never called a tool itself. Not adopted yet: see docs/session_report_2026-12-17.md section 5.

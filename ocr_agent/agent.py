@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import json
 import operator
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -23,12 +24,14 @@ from pydantic import ValidationError
 
 from .extract import TEMPERATURE, ExtractionResult, build_prompt, check_receipt, example_messages
 from .postprocess import snap_amounts
-from .schema import ReceiptData
+from .fields import parse_amount
+from .schema import AMOUNT_FIELDS, ReceiptData
 from .text import TextBox, group_lines
 
 MAX_ROUNDS = 2          # same budget as version A's MAX_RETRIES
 MAX_TOOL_CALLS = 4      # per round
 ZOOM = 2.0              # re-read magnification
+TOOL_PHASE_TOKENS = 300  # cap: with tools on, qwen3 writes long free-text reasoning that drifts (#66)
 MAX_SIDE = 2000         # never send a crop bigger than the OCR detection limit (decision #26)
 
 TOOL_INSTRUCTIONS = """Your numbers don't add up:
@@ -108,6 +111,30 @@ def crop_lines(image: Image.Image, lines: list[Line], first: int, last: int) -> 
     return crop
 
 
+AMOUNT_LABEL = re.compile(r"total|sub|tax|pb1|ppn|pajak|svc|service|disc|cash|tunai|change|kembali|bayar|"
+                          r"\btt\b|\bcg\b|\btl\b", re.I)
+
+
+def amount_spans(lines: list[Line], data: ReceiptData | None, max_spans: int = 2,
+                 max_len: int = 6) -> list[tuple[int, int]]:
+    """1-based (first, last) spans of lines that hold amounts: an amount label, or a number the model used
+    for subtotal/tax/.../change. Neighbouring lines are merged; at most max_spans spans of max_len lines."""
+    values = {v for v in (getattr(data, f) for f in AMOUNT_FIELDS) if v} if data else set()
+    hits = []
+    for i, l in enumerate(lines, start=1):
+        nums = {parse_amount(tok) for tok in re.findall(r"\d[\d.,]*\d|\d", l.text)}
+        if AMOUNT_LABEL.search(l.text) or nums & values:
+            hits.append(i)
+    spans: list[list[int]] = []
+    for i in hits:
+        if spans and i - spans[-1][1] <= 2 and i - spans[-1][0] < max_len:
+            spans[-1][1] = i
+        else:
+            spans.append([i, i])
+    spans.sort(key=lambda s: -(s[1] - s[0]))
+    return [tuple(s) for s in sorted(spans[:max_spans])]
+
+
 TOOLS = [
     {"type": "function", "function": {
         "name": "reread_lines",
@@ -127,6 +154,7 @@ TOOLS = [
 class AgentResult(ExtractionResult):
     tool_calls: list[dict] = field(default_factory=list)   # [{"name", "arguments", "result"}]
     used_agent: bool = False                               # True if step 2 ran (A's first answer failed)
+    auto_rereads: int = 0                                  # fallback re-reads done by Python, not the model
 
 
 def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, client=None,
@@ -138,6 +166,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
     text = "\n".join(l.text for l in lines)
     numbered = "\n".join(f"{i}: {l.text}" for i, l in enumerate(lines, start=1))
     opts = {"temperature": TEMPERATURE, **(llm_options or {})}
+    tool_opts = {**opts, "num_predict": TOOL_PHASE_TOKENS}
     kw = {"think": think} if think is not None else {}
     schema = ReceiptData.model_json_schema()
     messages = [{"role": "system", "content": build_prompt(fixes)}, *example_messages(fixes),
@@ -191,15 +220,17 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
         errors = "\n".join(f"- {e}" for e in res.check_errors)
         messages.append({"role": "user", "content": TOOL_INSTRUCTIONS.format(
             errors=errors, numbered=numbered, max_calls=MAX_TOOL_CALLS)})
+        round_calls = 0
         for _ in range(MAX_TOOL_CALLS + 1):
-            resp = client.chat(model=model, messages=messages, tools=TOOLS, options=opts, **kw)
+            resp = client.chat(model=model, messages=messages, tools=TOOLS, options=tool_opts, **kw)
             res.prompt_tokens += resp.prompt_eval_count or 0
             res.output_tokens += resp.eval_count or 0
             calls = resp.message.tool_calls or []
-            messages.append({"role": "assistant", "content": resp.message.content or "",
-                             **({"tool_calls": [c.model_dump() for c in calls]} if calls else {})})
             if not calls:
-                break
+                break        # its free text is dropped (#66: long free text drifted into invented receipts)
+            messages.append({"role": "assistant", "content": "",
+                             "tool_calls": [c.model_dump() for c in calls]})
+            round_calls += len(calls[:MAX_TOOL_CALLS])
             for c in calls[:MAX_TOOL_CALLS]:
                 out = tool(c.function.name, dict(c.function.arguments or {}))
                 res.tool_calls.append({"name": c.function.name, "arguments": dict(c.function.arguments or {}),
@@ -207,6 +238,13 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
                 messages.append({"role": "tool", "content": out, "tool_name": c.function.name})
             if len(res.tool_calls) >= MAX_TOOL_CALLS * MAX_ROUNDS:
                 break
+        if round_calls == 0:
+            # Fallback (#66): the model used no tool, so Python re-reads the lines that hold the amounts.
+            reread = [tool("reread_lines", {"first": a, "last": b}) for a, b in amount_spans(lines, res.data)]
+            res.auto_rereads += len(reread)
+            if reread:
+                messages.append({"role": "user", "content": "I zoomed into the photo and read the amount lines "
+                                 "again:\n\n" + "\n\n".join(reread)})
         messages.append({"role": "user", "content": FINAL_ASK})
         answer()
     res.seconds = time.perf_counter() - t0
