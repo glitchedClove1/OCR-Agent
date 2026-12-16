@@ -1,5 +1,7 @@
 # Receipt OCR Agent
 
+[![tests](https://github.com/glitchedClove1/OCR-Agent/actions/workflows/tests.yml/badge.svg)](https://github.com/glitchedClove1/OCR-Agent/actions/workflows/tests.yml)
+
 Turns a photo of a shop receipt into clean JSON (items, subtotal, tax, total, cash, change), **fully offline
 on a 4 GB laptop GPU**, and checks its own arithmetic before answering.
 
