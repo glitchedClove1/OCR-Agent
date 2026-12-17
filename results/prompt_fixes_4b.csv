@@ -1,5 +1,0 @@
-run,prompt,total,subtotal,tax,service,discount,cash,change,item_f1,item_f1_subs_neutral,checks_final,s_per_receipt
-20261216-1852_validation_extractA_qwen3-4b_p1+EXF2_think-False_num_gpu-99,q4b p1+EXF2 num_gpu=99,0.95,0.91,0.92,0.98,0.97,0.96,0.94,0.6998,0.7494,0.6,7.95
-20261216-1906_validation_extractA_qwen3-4b_p1+EXF2F6_think-False_num_gpu-99,q4b p1+EXF2F6 num_gpu=99,0.95,0.94,0.95,1.0,0.97,0.98,0.94,0.7008,0.7566,0.67,8.04
-20261216-1935_validation_extractA_qwen3-4b_p1+EXF2F6F8_think-False_num_gpu-99,q4b p1+EXF2F6F8 num_gpu=99,0.96,0.94,0.95,1.0,0.97,0.98,0.94,0.7269,0.7849,0.74,6.97
-20261216-2001_validation_extractA_qwen3-4b_p1+EXF2F6F8F9_think-False_num_gpu-99,q4b p1+EXF2F6F8F9 num_gpu=99,0.96,0.94,0.94,1.0,0.97,0.98,0.94,0.7453,0.7937,0.75,6.79

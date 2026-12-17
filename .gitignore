@@ -7,15 +7,25 @@ __pycache__/
 # Dataset (2.2 GB): python scripts/download_cord.py
 data/
 
-# Large per-run debug images (re-creatable with scripts/inspect_run.py)
-results/runs/*/viz/
-results/runs/*_PARTIAL/
+# Your own benchmark runs land in results/runs/. Only the runs behind the README are versioned.
+results/runs/
+results/*/viz/
+results/*.csv
+results/*.json
+results/*.log
 
 # Local tooling / OS
-.claude/settings.local.json
+.claude/
 *.log
-!results/setup.log
 Thumbs.db
 .vscode/
-# Private working notes (kept local)
-docs/plan_2026-12-18.md
+
+# Development notes and one-off experiment scripts (kept locally, not part of the published project)
+CLAUDE.md
+docs/*.md
+!docs/methodology.md
+scripts/*
+!scripts/download_cord.py
+!scripts/start_ollama.ps1
+!scripts/endtoend_run.py
+!scripts/compare_extraction.py

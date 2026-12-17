@@ -1,4 +1,0 @@
-run,prompt,total,subtotal,tax,service,discount,cash,change,item_f1,checks_final,s_per_receipt
-20261205-2155_validation_extractA_qwen3-1.7b_p1_think-False,p1,0.82,0.88,0.75,0.86,0.65,0.84,0.89,0.4825,0.48,4.62
-20261209-1324_validation_extractA_qwen3-1.7b_p1+EXF2_think-False,p1+EXF2,0.86,0.74,0.93,0.89,0.92,0.89,0.88,0.6017,0.51,5.57
-20261215-0039_validation_extractA_qwen3-4b_p1+EXF2_think-False,p1+EXF2,0.95,0.93,0.88,0.98,0.98,0.96,0.94,0.7193,0.62,20.87

@@ -1,3 +1,0 @@
-run,prompt,total,total_strict,subtotal,tax,service,discount,cash,change,item_f1,item_f1_subs_neutral,checks_final,s_per_receipt
-20261216-2321_train_endtoend_p1+EXF2F6F8F9_ocr-gpu0_decimals,e2e q4b p1+EXF2F6F8F9 num_gpu=99,0.8605,0.8605,0.814,0.9302,0.9535,0.9767,0.6977,0.7907,0.5291,0.5291,,7.78
-20261216-2328_train_endtoend_p1+EXF2F6F8F9P1_ocr-gpu0_decimals,e2e q4b p1+EXF2F6F8F9P1 num_gpu=99,0.9535,0.9535,0.8605,0.9302,0.9535,0.9767,0.7209,0.814,0.5291,0.5291,0.814,7.93

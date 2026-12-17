@@ -1,4 +1,0 @@
-image_id,attempts,passed_checks,invalid_json,seconds,items_tp,items_pred,items_gt,ok_subtotal,ok_tax,ok_service,ok_discount,ok_total,ok_cash,ok_change
-0,1,True,0,16.34,3,3,3,False,True,True,True,True,True,True
-1,1,True,0,3.79,1,4,1,True,True,True,True,False,True,False
-2,3,False,0,15.38,0,6,1,True,False,True,False,False,True,True
