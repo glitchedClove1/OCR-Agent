@@ -77,7 +77,8 @@ def build(ocr_device: str = "gpu:0"):
                     js = gr.JSON()
                 with gr.Accordion("OCR text (what the LLM saw)", open=False):
                     ocr = gr.Textbox(lines=12, show_label=False)
-        btn.click(lambda im: analyse(im, ocr_device), inputs=img, outputs=[status, items, amounts, js, ocr])
+        btn.click(lambda im: analyse(im, ocr_device), inputs=img, outputs=[status, items, amounts, js, ocr],
+                  api_name="read_receipt")     # "Use via API" at the bottom of the page
     return app
 
 

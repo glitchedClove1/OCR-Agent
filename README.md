@@ -13,68 +13,103 @@ photo ──► PaddleOCR (PP-OCRv5 mobile) ──► text lines ──► local
 ```
 
 ```console
-$ python -m ocr_agent extract receipt.jpg
+$ python -m ocr_agent extract examples/cord_val_000_simple.jpg
 {
-  "file": "receipt.jpg",
+  "file": "examples\\cord_val_000_simple.jpg",
+  "ocr_text": "1 REAL GANACHE 16,500\n1 EGG TART 13,000\n1 PIZZA TOAST 16,000\nTOTAL 45,500\nCASH 50,000\nCHANGE 4,500",
   "receipt": {
+    "merchant": null, "date": null,
     "items": [{"name": "REAL GANACHE", "count": 1, "price": 16500},
               {"name": "EGG TART", "count": 1, "price": 13000},
               {"name": "PIZZA TOAST", "count": 1, "price": 16000}],
     "subtotal": null, "tax": null, "service": null, "discount": null,
     "total": 45500, "cash": 50000, "change": 4500
   },
-  "checks_passed": true,
-  "ocr_seconds": 1.1, "llm_seconds": 7.9
+  "checks_passed": true, "check_errors": [], "attempts": 1,
+  "ocr_seconds": 7.96, "llm_seconds": 13.03
 }
 ```
+(Real output, shortened to fit. The first photo includes loading both models; after that a receipt takes about
+1 s of OCR plus 7–8 s of LLM.)
 
-`checks_passed: false` means the amounts on the answer don't add up (items → subtotal → total,
-cash − total = change) even after retries: that receipt should be looked at by a person.
+`checks_passed: false` means the amounts in the answer don't add up (items → subtotal → total,
+cash − total = change) even after retries, so a person should check that receipt. Amounts that appear
+nowhere in the OCR text are listed under `not_found_on_receipt`. A photo with no numbers in it (blank page,
+selfie) gets "No receipt text found" instead of a made-up answer.
 
 ## Results
 
 Benchmark: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2) (Indonesian shop receipts,
-real photos). All tuning was done on the **validation** split; the **test** split was run **once**, end to end,
-with frozen settings, so the test column is the honest number.
+real photos). All tuning was done on the **validation** split. The **test** split is only used to report
+numbers, end to end (live OCR + LLM), with frozen settings.
 
-| Field (accuracy over 100 receipts) | Validation | **Test** | Target |
-|---|---|---|---|
-| Total | 96 % | **88 %** (87 % strict¹) | ≥ 90 % |
-| Subtotal | 94 % | **93 %** | |
-| Tax | 94 % | **94 %** | ≥ 85 % |
-| Service charge | 100 % | **100 %** | |
-| Discount | 97 % | **94 %** | ≥ 90 % |
-| Cash / change | 98 / 94 % | **94 / 93 %** | |
-| Line items F1² | 0.75 | **0.67** | ≥ 0.60 |
-| OCR character error rate | 4.9 % | **6.7 %** | |
-| Time per receipt (RTX 3050 Laptop) | | **9.5 s** (OCR 1.1 + LLM 8.4) | |
-| Peak GPU memory (OCR + LLM together) | | **3.9 GB** of 4 GB | |
+| Field (accuracy over 100 receipts) | Validation | **Test, final** | Test, first run | Target |
+|---|---|---|---|---|
+| Total | 96 % | **89 %** (88 % strict¹) | 88 % | ≥ 90 % ✗ |
+| Subtotal | 92 % | **90 %** | 93 % | |
+| Tax | 94 % | **96 %** | 94 % | ≥ 85 % ✓ |
+| Service charge | 100 % | **100 %** | 100 % | |
+| Discount | 98 % | **94 %** | 94 % | ≥ 90 % ✓ |
+| Cash / change | 98 / 94 % | **94 / 93 %** | 94 / 93 % | |
+| Line items F1² | 0.74 | **0.68** | 0.67 | ≥ 0.60 ✓ |
+| Receipts whose amounts add up | 76 % | **68 %** | 65 % | |
+| OCR character error rate | 4.9 % | **6.7 %** | | |
+| Time per receipt (RTX 3050 Laptop, 4 GB) | 6.7 s | **9.8 s** (OCR 1.4 + LLM 8.4) | 9.5 s | |
+| Peak GPU memory (OCR + LLM together) | | **3.9 GB** of 4 GB | 3.9 GB | |
 
-¹ "Strict" only counts CORD's `total_price` label; the headline also accepts CORD's `total_etc` label when
-`total_price` is missing (one test receipt). Decided on principle, before re-scoring.
+¹ "Strict" counts only CORD's `total_price` label. The headline also accepts CORD's `total_etc` label when
+`total_price` is missing (one test receipt), a rule decided on principle before re-scoring.
 ² An item counts as correct only if its name (≥ 80 % similar), count and price all match.
 
-**Why total is below target on test** (13 misses, analysed after the run, not used for tuning):
-5 are OCR misreads of the total line itself (no language model can recover them), 4 are receipts that print no
-labelled total in CORD's answer key, 3 are genuine model errors, e.g. `9.500,00` read as 950 000.
+**About the two test runs.** The first run (16 Dec) was the planned one-time test. Looking at its errors
+afterwards showed one genuine model mistake: `9.500,00` was read as 950 000. That led to two small Python
+fixes (P1: amounts printed with cents; P2: minus signs), which were then measured on train and validation
+receipts, not on test. Because the idea came from a test error, the final run (17 Dec, same frozen
+settings plus P1/P2, run once) is slightly optimistic, so both runs are shown.
+
+**How sure are these numbers?** One receipt is one point. The model is also not perfectly repeatable on a
+GPU: two identical validation runs differed on 2 of 100 answers. So differences of 1–3 points between the
+two test runs are within chance (paired bootstrap, `scripts/compare_extraction.py --ci`). Only the
+receipt fixed by P1 is a known, explained change.
+
+**Why total is below target on test** (from the first run's misses, analysed after the run, not used for
+tuning):
+- 5 are OCR misreads of the total line itself;
+- 4 are receipts with no labelled total in CORD's answer key;
+- 3 are genuine model errors (one of which P1 now fixes).
 
 ## How it got there
 
-Every change was measured on validation and kept only if it helped (full log: 68 decisions in
+Every change was measured on validation and kept only if it helped (full log: 70 decisions in
 [CLAUDE.md](CLAUDE.md), plain-language reports in [docs/](docs/)).
 
-| Step | Total | Item F1 | s / receipt |
+| Step (validation) | Total | Item F1 | s / receipt |
 |---|---|---|---|
 | qwen3:1.7b, first prompt | 82 % | 0.48 | 4.6 |
 | + 2 worked examples from the train split + "PB1 = tax" | 86 % | 0.60 | 5.6 |
 | switch to qwen3:4b (same prompt) | 95 % | 0.72 | 20.9 |
 | force all layers onto the GPU (`num_gpu=99`) | 95 % | 0.70 | 8.0 |
 | + label list, line-total and topping rules | **96 %** | **0.75** | 6.8 |
+| + Python fixes P1 (`9.500,00`) and P2 (minus signs), end to end | 96 % | 0.74 | 6.7 |
 
-Things that were tried and **dropped** because the numbers said so: a longer "rule-heavy" prompt v2 (the
-model left every amount empty), qwen3 "thinking" mode (21× slower and *less* accurate: it invented amounts
-that add up instead of copying printed ones), llama3.2:3b, flash attention / 8-bit KV cache, the server OCR
-model (same accuracy, 3× slower, doesn't fit next to the LLM), a "printed 0 is 0" rule (tax −4 points).
+The prompt rules helped together (item F1 +0.05, 95 % range +0.01 to +0.08), but each rule's own gain is within
+chance. P1 is invisible on validation (no such receipts): on 43 train receipts that print totals with cents,
+it raised total accuracy from 86 % to 95 %. P2 raised the share of receipts whose amounts add up from 74 % to 76 %.
+
+Things that were tried and **dropped** because the numbers said so:
+- **Prompt v2**, a longer "rule-heavy" prompt: the model left every amount empty.
+- **qwen3 "thinking" mode:** 21× slower and *less* accurate. It invented amounts that add up instead of
+  copying the printed ones.
+- **llama3.2:3b.**
+- **Flash attention / 8-bit KV cache.**
+- **The server OCR model:** same accuracy, 3× slower, and it doesn't fit next to the LLM.
+- **A "printed 0 is 0" rule:** tax −4 points.
+- **A tool-calling agent ("version B").** When the checks fail, it zooms into the photo, re-reads the amount
+  lines and recalculates. The re-reading itself works: it recovered a `15,000` the first OCR pass read as
+  `15,00`. But the 4B model rarely chose to call the tools itself (never, once its long free-text reasoning was
+  capped), and the full validation run failed the
+  rule set in advance: subtotal −2 points, only +2 points of receipts adding up, 17 s per receipt.
+  [docs/agent_b.md](docs/agent_b.md) has the details. It stays available with `scripts/endtoend_run.py --agent`.
 
 ## Run it
 
@@ -122,10 +157,13 @@ python -m pytest                                                    # unit tests
 | [ocr_agent/text.py](ocr_agent/text.py) | Boxes → reading-order lines, with tilt correction |
 | [ocr_agent/extract.py](ocr_agent/extract.py) | Prompt, worked examples, LLM call, arithmetic checks, retries |
 | [ocr_agent/postprocess.py](ocr_agent/postprocess.py) | Python clean-up of amounts using the OCR text as evidence |
+| [ocr_agent/agent.py](ocr_agent/agent.py) | Version B, the tool-calling agent (explored, not in production) |
+| [ocr_agent/demo.py](ocr_agent/demo.py) | The local web demo |
 | [ocr_agent/schema.py](ocr_agent/schema.py) | The JSON shape (Pydantic), also forced on the LLM as structured output |
 | [ocr_agent/fields.py](ocr_agent/fields.py), [metrics.py](ocr_agent/metrics.py) | Scoring against CORD (field accuracy, item F1, CER/WER) |
 | [ocr_agent/evaluate.py](ocr_agent/evaluate.py) | Benchmark runs → `results/runs/<stamp>_<split>_<config>/` |
-| [scripts/](scripts/) | Comparison tables, error reports, end-to-end runs, Ollama start/stop |
+| [ocr_agent/stats.py](ocr_agent/stats.py) | Paired bootstrap: is a difference between two runs more than chance? |
+| [scripts/](scripts/) | End-to-end runs, comparison tables (with `--ci`), error reports, robustness check, dataset download, Ollama start/stop |
 
 ## How this was built
 
@@ -134,16 +172,16 @@ design decision: dataset, OCR engine, models, scoring rules, and what to keep or
 shown the options with their trade-offs and the measured numbers. Some long experiment batches ran
 unattended under my standing approval, and I reviewed them afterwards through written reports.
 
-- The full decision log is in [CLAUDE.md](CLAUDE.md): 68 decisions, each with the options considered and the
+- The full decision log is in [CLAUDE.md](CLAUDE.md): 70 decisions, each with the options considered and the
   numbers behind the choice.
 - Plain-language reports are in [docs/](docs/).
 
 ## Limitations
 
-- Tested on Indonesian receipts (CORD) only; currencies with real decimals (e.g. Tunisian dinar, 3 decimals)
-  are not handled by the "drop the cents" rule yet.
+- Tested on Indonesian receipts (CORD) only. Currencies with 3 decimals (e.g. Tunisian dinar: `12.500` =
+  12.5 dinars) are read as whole numbers. Supporting them needs a schema change and labelled local receipts.
 - Merchant name and date are extracted but **not scored**: CORD blurs shop details, so there is no answer key.
-- 35 % of test receipts still fail the arithmetic checks after retries: they are flagged, not fixed.
-- OCR misses about 1 in 5 small isolated digits (item counts), which caps item accuracy.
-- Planned next: a tool-calling version where the model can ask to re-read a region of the photo when its
-  checks fail, instead of only retrying on the same text.
+- 32 % of test receipts still fail the arithmetic checks after retries. They are flagged, not fixed.
+- OCR misses about 1 in 5 small isolated digits, and wrong item counts are the most common item error.
+- The LLM is not bit-for-bit repeatable on the GPU, even at temperature 0 (2 of 100 answers differed between
+  identical runs).
