@@ -84,7 +84,7 @@ forces all of it on, which made it 2.6× faster (21 s → 7–8 s per receipt) w
 
 - **Train** (800 receipts): only used to pick the two worked examples.
 - **Validation** (100): used for every comparison and every tuning decision.
-- **Test** (100): used **once**, at the very end, with the frozen settings (`scripts/final_test_run.py`).
+- **Test** (100): used **once**, at the very end, with the frozen settings (`scripts/endtoend_run.py`, formerly `final_test_run.py`).
   Because nothing was tuned on it, its score is the honest estimate of how the system does on new
   receipts.
 

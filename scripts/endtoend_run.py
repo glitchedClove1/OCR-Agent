@@ -1,14 +1,14 @@
-"""End-to-end run: live OCR + extraction with production settings, scored against CORD.
+"""End-to-end run: live OCR + extraction (version A, or agent B with --agent), scored against CORD.
 
-Decision #41 used it once on the TEST split (done, decision #63). Since decision #64 the default split is
-validation, so the test split can only be used by asking for it explicitly with --split test.
+Formerly scripts/final_test_run.py. Decision #41 used it on the TEST split (#63); it defaults to validation,
+so the test split is only used when asked for explicitly with --split test. Test numbers must never be used
+to tune anything.
 
-    python scripts/final_test_run.py [--split validation|train|test] [--ocr-device gpu:0|cpu] [--limit N]
-                                     [--ids 29,58,...] [--add-fix P1] [--drop-fix P1] [--tag name]
+    python scripts/endtoend_run.py [--split validation|train|test] [--ocr-device gpu:0|cpu] [--limit N]
+                                   [--ids 29,58,...] [--add-fix P2] [--drop-fix P1] [--agent] [--tag name]
 
-Uses exactly what `python -m ocr_agent extract` uses (ocr_agent/pipeline.py PRODUCTION), scores the fields
-against CORD, and writes results/runs/<stamp>_test_endtoend_<device>/ (summary.json, outputs.jsonl).
-Run it once, with the final settings: test numbers must not be used to tune anything.
+Starts from the production settings (ocr_agent/pipeline.py PRODUCTION), and writes
+results/runs/<stamp>_<split>_endtoend[_agentB]_<prompt label>_ocr-<device>[_<tag>]/ (summary.json, outputs.jsonl).
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def main() -> None:
     engine = OcrEngine(PRODUCTION["ocr_config"], device=args.ocr_device)
     rows, ocr_s, llm_s, peak = [], [], [], 0
     passed, first_ok, used, tool_counts = [], [], [], {}
-    with open(run_dir / "outputs.jsonl", "w", encoding="utf-8") as f:
+    with open(run_dir / "outputs.jsonl", "w", encoding="utf-8", newline="\n") as f:
         receipts = (r for r in iter_receipts(args.split) if ids is None or r.image_id in ids)
         for i, r in enumerate(receipts, start=1):
             if args.limit and i > args.limit:
@@ -97,7 +97,7 @@ def main() -> None:
                 print(f"  {i} receipts", flush=True)
     n = len(rows)
     summary = {
-        "run": run_dir.name, "kind": "end-to-end (decision #41)", "split": args.split, "n_receipts": n,
+        "run": run_dir.name, "kind": "end-to-end", "split": args.split, "n_receipts": n,
         "started": started.isoformat(timespec="seconds"),
         "production": {**PRODUCTION, "fixes": prompt_label(fixes)}, "ocr_device": args.ocr_device,
         "ids": sorted(ids) if ids else None, "agent": "B (tools)" if args.agent else "A",

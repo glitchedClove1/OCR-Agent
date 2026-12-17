@@ -43,7 +43,7 @@ def rescore(run_dir: Path, split: str) -> dict:
 def row(run_dir: Path) -> dict:
     s = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     fields = rescore(run_dir, s["split"])
-    prod = s.get("production")            # end-to-end runs (scripts/final_test_run.py) store settings here
+    prod = s.get("production")            # end-to-end runs (scripts/endtoend_run.py) store settings here
     model = (s.get("model") or (prod or {}).get("model", "?")).replace("qwen3:", "q")
     llm_opts = (s.get("settings") or prod or {}).get("llm_options", {})
     opts = "".join(f" {k}={v}" for k, v in llm_opts.items())
