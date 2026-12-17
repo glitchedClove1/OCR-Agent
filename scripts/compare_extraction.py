@@ -1,9 +1,9 @@
-"""Put extraction runs side by side, with the change versus the first run and the #52 targets.
+"""Put extraction runs side by side, with the change versus the first run and the project's targets.
 
     python scripts/compare_extraction.py results/runs/<baseline> results/runs/<run2> ... [--csv results/x.csv] [--ci]
 
 --ci adds, under each run, the 95 % range of its change vs the baseline (paired bootstrap, ocr_agent/stats.py).
-A change marked * is outside the range luck alone produces; unmarked changes may be luck (plan H1/I3).
+A change marked * is outside the range luck alone produces; unmarked changes may be luck.
 Runs must cover the same receipts for --ci.
 """
 from __future__ import annotations
@@ -17,9 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 FIELDS = ["total", "total_strict", "subtotal", "tax", "service", "discount", "cash", "change"]
-TARGETS = {"total": 0.90, "tax": 0.85, "discount": 0.90, "item_f1": 0.60}   # decision #52
-
-
+TARGETS = {"total": 0.90, "tax": 0.85, "discount": 0.90, "item_f1": 0.60}
 _GT: dict = {}
 _ROWS: dict = {}     # run name -> {image_id: per-receipt score}, for --ci
 

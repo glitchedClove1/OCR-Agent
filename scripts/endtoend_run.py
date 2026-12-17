@@ -1,8 +1,7 @@
 """End-to-end run: live OCR + extraction (version A, or agent B with --agent), scored against CORD.
 
-Formerly scripts/final_test_run.py. Decision #41 used it on the TEST split (#63); it defaults to validation,
-so the test split is only used when asked for explicitly with --split test. Test numbers must never be used
-to tune anything.
+It defaults to the validation split; the test split is only used when asked for explicitly with
+--split test. Test numbers must never be used to tune anything.
 
     python scripts/endtoend_run.py [--split validation|train|test] [--ocr-device gpu:0|cpu] [--limit N]
                                    [--ids 29,58,...] [--add-fix P2] [--drop-fix P1] [--agent] [--tag name]

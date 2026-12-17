@@ -1,6 +1,6 @@
-# Start (or restart) the Ollama server with models on C: and optional memory-saving settings.
+# Start (or restart) the Ollama server, using Ollama's default model folder, with optional memory-saving settings.
 #   .\scripts\start_ollama.ps1                 # plain
-#   .\scripts\start_ollama.ps1 -Fast           # flash attention + 8-bit KV cache (decision #58)
+#   .\scripts\start_ollama.ps1 -Fast           # flash attention + 8-bit KV cache
 #   .\scripts\start_ollama.ps1 -Stop           # stop the server and its model runner (frees the GPU)
 param([switch]$Fast, [switch]$Stop)
 
