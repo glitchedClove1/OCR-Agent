@@ -1,6 +1,10 @@
 """Put extraction runs side by side, with the change versus the first run and the #52 targets.
 
-    python scripts/compare_extraction.py results/runs/<baseline> results/runs/<run2> ... [--csv results/x.csv]
+    python scripts/compare_extraction.py results/runs/<baseline> results/runs/<run2> ... [--csv results/x.csv] [--ci]
+
+--ci adds, under each run, the 95 % range of its change vs the baseline (paired bootstrap, ocr_agent/stats.py).
+A change marked * is outside the range luck alone produces; unmarked changes may be luck (plan H1/I3).
+Runs must cover the same receipts for --ci.
 """
 from __future__ import annotations
 
@@ -17,6 +21,7 @@ TARGETS = {"total": 0.90, "tax": 0.85, "discount": 0.90, "item_f1": 0.60}   # de
 
 
 _GT: dict = {}
+_ROWS: dict = {}     # run name -> {image_id: per-receipt score}, for --ci
 
 
 def rescore(run_dir: Path, split: str) -> dict:
@@ -31,6 +36,7 @@ def rescore(run_dir: Path, split: str) -> dict:
         o = json.loads(line)
         data = ReceiptData.model_validate(o["data"]) if o["data"] else None
         rows.append(score_fields(data, _GT[split][o["image_id"]]))
+        _ROWS.setdefault(run_dir.name, {})[o["image_id"]] = rows[-1]
     return summarise_fields(rows)
 
 
@@ -52,10 +58,26 @@ def row(run_dir: Path) -> dict:
     return r
 
 
+def ci_cell(base_run: str, run: str, col: str) -> str:
+    from ocr_agent.stats import field_accuracy, item_f1, paired_bootstrap
+    a, b = _ROWS[base_run], _ROWS[run]
+    if set(a) != set(b):
+        return "n/a"
+    if col == "item_f1_subs_neutral":
+        return ""
+    ma, mb = (item_f1(a), item_f1(b)) if col == "item_f1" else (field_accuracy(a, col), field_accuracy(b, col))
+    d, lo, hi = paired_bootstrap(sorted(a), ma, mb)
+    star = "*" if lo > 0 or hi < 0 else " "
+    if col == "item_f1":
+        return f"[{lo:+.2f},{hi:+.2f}]{star}"
+    return f"[{lo * 100:+.0f},{hi * 100:+.0f}]{star}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+", type=Path, help="first run = baseline")
     ap.add_argument("--csv", type=Path)
+    ap.add_argument("--ci", action="store_true", help="95 %% range of each change vs the baseline")
     args = ap.parse_args()
     rows = [row(p) for p in args.runs]
     base = rows[0]
@@ -70,6 +92,8 @@ def main() -> None:
                 txt += f" ({d:+.2f})" if c.startswith("item_f1") else f" ({d * 100:+.0f})"
             cells.append(f"{txt:>15s}")
         print(f"{r['prompt']:28s}" + "".join(cells) + f"{r['s_per_receipt']:8.1f}")
+        if args.ci and r is not base:
+            print(f"{'  95 % range of change':28s}" + "".join(f"{ci_cell(base['run'], r['run'], c):>15s}" for c in cols))
     print(f"{'target':28s}" + "".join(f"{(f'{TARGETS[c]:.2f}' if c == 'item_f1' else f'{TARGETS[c]:.0%}') if c in TARGETS else '':>15s}"
                                     for c in cols))
     if args.csv:

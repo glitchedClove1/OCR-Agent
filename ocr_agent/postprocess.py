@@ -81,3 +81,14 @@ def has_receipt_text(ocr_text: str) -> bool:
     """Plan F6: a photo whose OCR text holds no digit at all can't be a receipt (blank, selfie, ...).
     Without this guard the model gets empty text and, primed by the worked examples, may invent a receipt."""
     return any(ch.isdigit() for ch in ocr_text)
+
+
+def unverified_amounts(data: ReceiptData | None, ocr_text: str) -> list[str]:
+    """Plan I2: amounts in the answer that are printed nowhere in the OCR text (1 % of amounts on validation,
+    half of them wrong). Shown to the user as "check these", never changed."""
+    if data is None:
+        return []
+    printed, _ = printed_amounts(ocr_text)
+    out = [f for f in AMOUNT_FIELDS if getattr(data, f) is not None and abs(getattr(data, f)) not in printed]
+    out += [f"item {it.name!r}" for it in data.items if it.price is not None and abs(it.price) not in printed]
+    return out

@@ -60,7 +60,7 @@ labelled total in CORD's answer key, 3 are genuine model errors, e.g. `9.500,00`
 
 ## How it got there
 
-Every change was measured on validation and kept only if it helped (full log: 65 decisions in
+Every change was measured on validation and kept only if it helped (full log: 68 decisions in
 [CLAUDE.md](CLAUDE.md), plain-language reports in [docs/](docs/)).
 
 | Step | Total | Item F1 | s / receipt |
@@ -126,6 +126,17 @@ python -m pytest                                                    # unit tests
 | [ocr_agent/fields.py](ocr_agent/fields.py), [metrics.py](ocr_agent/metrics.py) | Scoring against CORD (field accuracy, item F1, CER/WER) |
 | [ocr_agent/evaluate.py](ocr_agent/evaluate.py) | Benchmark runs → `results/runs/<stamp>_<split>_<config>/` |
 | [scripts/](scripts/) | Comparison tables, error reports, end-to-end runs, Ollama start/stop |
+
+## How this was built
+
+I built this with an AI coding assistant (Claude Code) as a pair programmer. I set the goals and made every
+design decision: dataset, OCR engine, models, scoring rules, and what to keep or drop. For each one I was
+shown the options with their trade-offs and the measured numbers. Some long experiment batches ran
+unattended under my standing approval, and I reviewed them afterwards through written reports.
+
+- The full decision log is in [CLAUDE.md](CLAUDE.md): 68 decisions, each with the options considered and the
+  numbers behind the choice.
+- Plain-language reports are in [docs/](docs/).
 
 ## Limitations
 

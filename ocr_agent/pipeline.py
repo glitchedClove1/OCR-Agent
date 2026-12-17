@@ -56,6 +56,10 @@ class Pipeline:
         })
         if res.snap_changes:
             out["amount_corrections"] = res.snap_changes
+        from .postprocess import unverified_amounts
+        unverified = unverified_amounts(res.data, out["ocr_text"])
+        if unverified:
+            out["not_found_on_receipt"] = unverified     # plan I2: check these amounts by hand
         return out
 
 

@@ -41,12 +41,14 @@ def analyse(image, ocr_device: str = "gpu:0"):
         reason = "; ".join(out["check_errors"]) or "The model gave no valid answer."
         return f"### ⚠️ {reason}", [], [], None, out["ocr_text"]
     r = out["receipt"]
-    secs =f"OCR {out['ocr_seconds']} s + LLM {out['llm_seconds']} s, {out['attempts']} attempt(s)"
+    secs = f"OCR {out['ocr_seconds']} s + LLM {out['llm_seconds']} s, {out['attempts']} attempt(s)"
     if out["checks_passed"]:
         status = f"### ✅ The amounts add up\n{secs}"
     else:
         status = ("### ⚠️ The amounts don't add up: check this receipt by hand\n" +
                   "\n".join(f"- {e}" for e in out["check_errors"]) + f"\n\n{secs}")
+    if out.get("not_found_on_receipt"):
+        status += "\n\nNot found on the receipt (check by hand): " + ", ".join(out["not_found_on_receipt"])
     if out.get("amount_corrections"):
         status += "\n\nCorrected from the printed text: " + "; ".join(out["amount_corrections"])
     items = [[i["name"], "" if i["count"] is None else i["count"], _fmt(i["price"])] for i in r.get("items", [])]

@@ -79,3 +79,11 @@ def test_signs_dropped_before_checks():
     client = OneAnswer()
     res = extract(boxes, "fake", client=client)                                   # without P2: retries
     assert not res.passed_checks and client.calls == 3
+
+
+def test_unverified_amounts():
+    from ocr_agent.postprocess import unverified_amounts
+    d = ReceiptData(total=15000, cash=20000, items=[Item(name="KOPI", price=13636)])
+    assert unverified_amounts(d, "KOPI 13,636\nTOTAL 15,000\nCASH 20,000") == []
+    assert unverified_amounts(d, "KOPI 13,636\nTOTAL 15,00\nCASH 20,000") == ["total"]
+    assert unverified_amounts(None, "") == []
