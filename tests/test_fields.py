@@ -126,3 +126,20 @@ def test_total_etc_is_total_when_total_price_missing():
     assert s["correct"]["total"] is True and s["total_strict"] is False
     # total_price wins when both exist
     assert gt_amounts({"total": {"total_price": "5", "total_etc": "7"}})["total"] == {5}
+
+
+def test_parse_amount_odd_formats():
+    """Plan H9: odd formats seen on receipts. Scoring rules #42 are frozen; these pin today's behaviour."""
+    from ocr_agent.fields import parse_amount
+    cases = {"0": 0, "-": None, "FREE": None, "15 000": 15000, "Rp15.000,-": 15000, "45.500,-": 45500,
+             "(2,000)": 2000, "-4,500": 4500, "100.000.00": 100000, "9.500,00": 9500, "Rp. 0000": 0}
+    for text, want in cases.items():
+        assert parse_amount(text) == want, text
+
+
+def test_parse_amount_known_limits():
+    """Known limits (README 'Limitations'): one decimal digit is not read as decimals, and 3-decimal
+    currencies such as the Tunisian dinar (12.500 TND = 12.5 dinars) read as whole numbers."""
+    from ocr_agent.fields import parse_amount
+    assert parse_amount("1,234.5") == 12345
+    assert parse_amount("12.500 TND") == 12500

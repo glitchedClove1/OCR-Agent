@@ -15,9 +15,11 @@ from __future__ import annotations
 import ast
 import json
 import operator
+import os
 import re
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from PIL import Image
 from pydantic import ValidationError
@@ -180,6 +182,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
         res.attempts += 1
         resp = client.chat(model=model, messages=messages, format=schema, options=opts, **kw)
         res.prompt_tokens += resp.prompt_eval_count or 0
+        res.call_prompt_tokens.append(resp.prompt_eval_count or 0)
         res.output_tokens += resp.eval_count or 0
         content = resp.message.content or ""
         messages.append({"role": "assistant", "content": content})
@@ -204,6 +207,9 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
                 if first > len(lines):
                     return f"error: the receipt has {len(lines)} lines"
                 crop = crop_lines(image, lines, first, last)
+                if os.environ.get("OCR_AGENT_SAVE_CROPS"):          # debug (plan H8): look at what was re-read
+                    d = Path(os.environ["OCR_AGENT_SAVE_CROPS"]); d.mkdir(parents=True, exist_ok=True)
+                    crop.save(d / f"crop_{len(list(d.glob('*.png'))):03d}_lines{first}-{last}.png")
                 from .text import pred_lines
                 reread = pred_lines(ocr_engine.read(crop))
                 return f"Lines {first}-{last} read again (zoomed):\n" + ("\n".join(reread) or "(no text found)")
@@ -227,6 +233,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
         for _ in range(MAX_TOOL_CALLS + 1):
             resp = client.chat(model=model, messages=messages, tools=TOOLS, options=tool_opts, **kw)
             res.prompt_tokens += resp.prompt_eval_count or 0
+            res.call_prompt_tokens.append(resp.prompt_eval_count or 0)
             res.output_tokens += resp.eval_count or 0
             calls = resp.message.tool_calls or []
             if not calls:

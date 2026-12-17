@@ -102,3 +102,9 @@ def test_t1_t2_switches():
     tool_call = client.calls[1]
     assert tool_call["options"]["num_predict"] == 800
     assert any(m["content"].endswith("/no_think") for m in tool_call["messages"] if m["role"] == "user")
+
+
+def test_prompt_size_recorded_per_call():
+    client = FakeClient()
+    res = run_agent(Image.new("RGB", (300, 120)), BOXES, FakeOcr(), "fake", client=client)
+    assert len(res.call_prompt_tokens) == len(client.calls) == 4

@@ -88,7 +88,7 @@ def main() -> None:
             peak = max(peak, gpu_used_mb() or 0)
             f.write(json.dumps({"image_id": r.image_id, "data": res.data.model_dump() if res.data else None,
                                 "ocr_text": ocr_text(boxes), "attempts": res.attempts,
-                                "passed_checks": res.passed_checks, "snap_changes": res.snap_changes, "first_check_errors": res.first_check_errors,
+                                "passed_checks": res.passed_checks, "snap_changes": res.snap_changes, "call_prompt_tokens": res.call_prompt_tokens, "first_check_errors": res.first_check_errors,
                                 "tool_calls": getattr(res, "tool_calls", None), "used_agent": getattr(res, "used_agent", None), "ocr_seconds": round(ocr_s[-1], 2),
                                 "llm_seconds": round(res.seconds, 2), "correct": s["correct"],
                                 "items": [s["items_tp"], s["items_pred"], s["items_gt"]]},

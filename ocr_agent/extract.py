@@ -207,6 +207,7 @@ class ExtractionResult:
     output_tokens: int = 0
     transcript: list[dict] = field(default_factory=list)
     snap_changes: list[str] = field(default_factory=list)   # P1 corrections made on the final answer
+    call_prompt_tokens: list[int] = field(default_factory=list)   # prompt size of every model call (plan H3)
 
     @property
     def passed_checks(self) -> bool:
@@ -235,6 +236,7 @@ def extract(boxes: list[TextBox], model: str, client=None, max_retries: int = MA
                            options={"temperature": TEMPERATURE, **(llm_options or {})}, **kwargs)
         res.prompt_tokens += resp.prompt_eval_count or 0
         res.output_tokens += resp.eval_count or 0
+        res.call_prompt_tokens.append(resp.prompt_eval_count or 0)
         content = resp.message.content or ""
         messages.append({"role": "assistant", "content": content})
         try:
