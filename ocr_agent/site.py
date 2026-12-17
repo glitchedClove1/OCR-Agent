@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 AMOUNTS = ("subtotal", "tax", "service", "discount", "total", "cash", "change")
-SAMPLE_LABELS = {"simple": "Simple receipt", "tax": "Receipt with tax", "decimals": "Amounts printed with decimals"}
+SAMPLE_LABELS = {"simple": "Simple receipt", "tax": "Receipt with tax", "service": "Receipt with service charge and tax"}
 REPO_URL = "https://github.com/glitchedClove1/OCR-Agent"
 
 
@@ -78,7 +78,7 @@ def _card(rec: dict, image_name: str) -> str:
             notes.append("Corrected from the printed text: " + _e("; ".join(out["amount_corrections"])))
         if out.get("not_found_on_receipt"):
             notes.append("Not found on the receipt: " + _e(", ".join(map(str, out["not_found_on_receipt"]))))
-        items = "".join(f"<tr><td>{_e(i['name'])}</td><td class=n>{_e(i['count'])}</td>"
+        items = "".join(f"<tr><td>{_e(i['name'])}</td><td class=n>{'–' if i['count'] is None else _e(i['count'])}</td>"
                         f"<td class=n>{_amount(i['price'])}</td></tr>" for i in r.get("items", []))
         amounts = "".join(f'<div class="kv{" total" if k == "total" else ""}"><span>{k}</span>'
                           f"<b>{_amount(r[k])}</b></div>" for k in AMOUNTS if r.get(k) is not None)

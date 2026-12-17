@@ -17,8 +17,8 @@ photo ──► PaddleOCR (PP-OCRv5 mobile) ──► text lines ──► local
 
 *The local demo (`python -m ocr_agent demo`) on a CORD validation receipt.*
 
-**[Live demo page](https://glitchedclove1.github.io/OCR-Agent/):** three sample receipts, read by the real pipeline on a CPU machine each time the app is deployed (GitHub Actions → GitHub Pages). It shows both a
-clean read and a receipt the checks flag for review. To read your own photos, run it locally (below).
+**[Live demo page](https://glitchedclove1.github.io/OCR-Agent/):** three sample receipts, read by the real pipeline on a CPU machine each time the app is deployed (GitHub Actions → GitHub Pages). To read your own
+photos, run it locally (below).
 
 ```console
 $ python -m ocr_agent extract examples/cord_val_000_simple.jpg
