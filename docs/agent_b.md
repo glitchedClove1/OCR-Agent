@@ -49,4 +49,27 @@ same budget as A's 2 retries.
 the checks failed (13 636 + 1 364 = 15 000, not 1500). B called `reread_lines(5, 7)`, got back
 `Total: 15,000`, answered 15 000, and the checks passed.
 
-**Status (17 Dec):** first version failed (with tools on, the model wrote long free text and invented receipts); fixed in v2 (300-token cap, free text dropped, Python re-reads the amount lines if the model calls no tool). On the 9 hardest validation receipts v2 is about even with A on fields (58 vs 59 of 63) and passes the checks on 3 vs 0, but the model never called a tool itself. Not adopted yet: see docs/session_report_2026-12-17.md section 5.
+## 3. Verdict (17 Dec): not adopted
+
+- **First version:** with tools switched on, the model wrote long free-text reasoning and then **invented
+  receipts**.
+- **Fixed version (v2):** the tool step is capped, the free text is thrown away, and Python re-reads the
+  amount lines itself if the model calls no tool.
+- **Switches tried on 9 hard receipts:** qwen3's `/no_think` switch and a larger token cap. The model still
+  never called a tool itself, so the useful part is the Python fallback.
+- **Full validation run** (100 receipts) against version A:
+
+| | Version A | Agent B |
+|---|---|---|
+| total / tax | 96 / 94 % | 97 / 96 % |
+| subtotal | 92 % | 90 % |
+| receipts passing the checks | 76 % | 78 % |
+| time per receipt | 6.7 s | 17.3 s |
+
+- **Decision:** the rule fixed *before* the run (no field drops by more than 1 point, at least +3 points of
+  receipts passing the checks, under 12 s) fails on all three conditions. The longest agent conversation also
+  came close to the model's memory limit (3,755 of ~4,096 tokens).
+- **Status:** agent B stays in the code as a documented experiment (`scripts/endtoend_run.py --agent`), but
+  production is version A.
+- **What it teaches:** a 4-billion-parameter model on a 4 GB GPU doesn't reliably *choose* to use tools. The
+  re-reading idea itself works (receipt #85), but a stronger model would be needed for real tool use.
