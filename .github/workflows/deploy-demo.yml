@@ -1,39 +1,76 @@
 name: deploy-demo
-# Publishes the live demo to the Hugging Face Space named in the repository variable HF_SPACE
-# (e.g. <hf-user>/receipt-ocr-agent), using the repository secret HF_TOKEN. Runs after the tests pass on
-# main when the app changes, or by hand (Actions tab > deploy-demo > Run workflow).
+# Live demo page on GitHub Pages. A CPU runner installs the real pipeline (PaddleOCR + Ollama + qwen3:4b),
+# reads the sample receipts in examples/ (the warm-up), and publishes the results as a static page.
+# Runs after the tests pass on main when the app changed, or by hand (Actions tab > deploy-demo > Run workflow).
 on:
   workflow_dispatch:
   workflow_run:
     workflows: [tests]
     types: [completed]
     branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
-  deploy:
+  warm-up:
     if: >-
-      vars.HF_SPACE != '' && (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.SHA }}
           fetch-depth: 2
-      - name: Skip if the app did not change
+      - name: Did the app change?
         id: changed
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
-             git diff --name-only HEAD~1 HEAD | grep -qE '^(ocr_agent/|examples/|deploy/|requirements.txt)'; then
+             git diff --name-only HEAD~1 HEAD | grep -qE '^(ocr_agent/|examples/|requirements.txt|.github/workflows/deploy-demo.yml)'; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No app change in this commit: nothing to deploy."
           fi
       - if: steps.changed.outputs.deploy == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+      - name: Install the pipeline (CPU)
+        if: steps.changed.outputs.deploy == 'true'
+        run: |
+          pip install paddlepaddle==3.4.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
+          pip install -r requirements.txt
+      - name: Install Ollama and the model
+        if: steps.changed.outputs.deploy == 'true'
+        run: |
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.35.0 sh
+          curl -s http://127.0.0.1:11434 > /dev/null || (nohup ollama serve > /tmp/ollama.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s http://127.0.0.1:11434 > /dev/null && break; sleep 1; done
+          ollama pull qwen3:4b
+      - name: "Warm-up: read the sample receipts"
+        if: steps.changed.outputs.deploy == 'true'
+        run: python -m ocr_agent demo --static site --commit "$SHA"
       - if: steps.changed.outputs.deploy == 'true'
-        run: pip install huggingface_hub
-      - if: steps.changed.outputs.deploy == 'true'
-        run: python deploy/push_space.py "${{ vars.HF_SPACE }}"
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          GITHUB_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+    outputs:
+      deploy: ${{ steps.changed.outputs.deploy }}
+  publish:
+    needs: warm-up
+    if: needs.warm-up.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

@@ -1,28 +1,24 @@
-"""Web demo: drop a receipt photo, get the JSON, the items table and the arithmetic check result.
+"""Local web demo: drop a receipt photo, get the JSON, the items table and the arithmetic check result.
 
-    python -m ocr_agent demo [--ocr-device cpu] [--port 7860]     # local: any photo, this computer only
-    python -m ocr_agent demo --hosted                              # public: sample receipts only
+    python -m ocr_agent demo [--ocr-device cpu] [--port 7860]
 
-Local mode runs on this computer only (127.0.0.1); nothing is uploaded anywhere.
-Hosted mode (the Hugging Face Space, deploy/huggingface/) takes no uploads: at startup it reads each sample
-receipt live with the full pipeline (the warm-up), then serves those results.
-Both need Ollama running with qwen3:4b.
+Runs on this computer only (127.0.0.1); nothing is uploaded anywhere. Needs Ollama running with qwen3:4b.
+The public demo page is static instead (ocr_agent/site.py, `demo --static`): sample receipts only.
 """
 from __future__ import annotations
 
 from pathlib import Path
-import time
 
 EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 
 _pipe = None
 
 
-def _get_pipe(ocr_device: str, llm_options: dict | None = None):
+def _get_pipe(ocr_device: str):
     global _pipe
     if _pipe is None:
         from .pipeline import Pipeline
-        _pipe = Pipeline(ocr_device=ocr_device, llm_options=llm_options)
+        _pipe = Pipeline(ocr_device=ocr_device)
     return _pipe
 
 
@@ -30,13 +26,13 @@ def _fmt(v) -> str:
     return "" if v is None else f"{v:,}"
 
 
-def analyse(image, ocr_device: str = "gpu:0", llm_options: dict | None = None):
+def analyse(image, ocr_device: str = "gpu:0"):
     """Gradio callback: PIL image -> (status markdown, items rows, amounts rows, JSON, OCR text)."""
     from PIL import ImageOps
     if image is None:
         return "Upload a receipt photo first.", [], [], None, ""
     try:
-        out = _get_pipe(ocr_device, llm_options).read(ImageOps.exif_transpose(image).convert("RGB"))
+        out = _get_pipe(ocr_device).read(ImageOps.exif_transpose(image).convert("RGB"))
     except Exception as e:  # noqa: BLE001
         msg = f"**Error:** {type(e).__name__}: {e}"
         if "connect" in str(e).lower():
@@ -87,68 +83,5 @@ def build(ocr_device: str = "gpu:0"):
     return app
 
 
-# ---------- hosted mode: sample receipts only, read live once at startup ----------
-
-SAMPLE_LABELS = {"simple": "Simple receipt", "tax": "Receipt with tax", "decimals": "Amounts printed with decimals"}
-REPO_URL = "https://github.com/glitchedClove1/OCR-Agent"
-
-
-def sample_label(path: Path) -> str:
-    return SAMPLE_LABELS.get(path.stem.rsplit("_", 1)[-1], path.stem)
-
-
-def warm_up(paths: list[Path], ocr_device: str = "cpu", llm_options: dict | None = None) -> dict:
-    """Read every sample with the full pipeline (loads both models). Returns {label: (path, outputs, seconds)}."""
-    from PIL import Image
-    cache = {}
-    for path in paths:
-        t0 = time.perf_counter()
-        outputs = analyse(Image.open(path), ocr_device, llm_options)
-        secs = time.perf_counter() - t0
-        cache[sample_label(path)] = (str(path), outputs, secs)
-        print(f"warm-up: {path.name} read in {secs:.0f} s", flush=True)
-    return cache
-
-
-def build_hosted(cache: dict):
-    import gradio as gr
-    total = sum(c[2] for c in cache.values())
-    labels = list(cache)
-    with gr.Blocks(title="Receipt OCR Agent") as app:
-        gr.Markdown(
-            "# Receipt OCR Agent\nPhoto → PaddleOCR → local LLM (qwen3:4b, via Ollama) → JSON, with arithmetic "
-            "checks and retries.\n\n"
-            f"This page runs on a free 2-core CPU, with no GPU. When it started, it read each sample receipt below "
-            f"live with the full pipeline ({total / 60:.0f} min in total; about 10 s per receipt on a 4 GB laptop "
-            f"GPU). Pick a sample to see what it read. To read your own receipts, run it on your computer: "
-            f"[GitHub repository]({REPO_URL}).")
-        with gr.Row():
-            with gr.Column(scale=1):
-                pick = gr.Radio(labels, value=labels[0], label="Sample receipt (CORD v2, CC BY 4.0)")
-                img = gr.Image(type="filepath", label="Receipt photo", height=520, interactive=False)
-            with gr.Column(scale=1):
-                status = gr.Markdown()
-                items = gr.Dataframe(headers=["item", "count", "price"], label="Items", interactive=False)
-                amounts = gr.Dataframe(headers=["field", "amount"], label="Amounts", interactive=False)
-                with gr.Accordion("JSON", open=False):
-                    js = gr.JSON()
-                with gr.Accordion("OCR text (what the LLM saw)", open=False):
-                    ocr = gr.Textbox(lines=12, show_label=False)
-
-        def show(label):
-            path, outs, secs = cache[label]
-            return (path, outs[0] + f"\n\n*Read live at startup on CPU in {secs:.0f} s.*", *outs[1:])
-
-        outputs = [img, status, items, amounts, js, ocr]
-        pick.change(show, inputs=pick, outputs=outputs, api_name=False)
-        app.load(show, inputs=pick, outputs=outputs, api_name=False)
-    return app
-
-
-def main(ocr_device: str = "gpu:0", port: int = 7860, hosted: bool = False) -> None:
-    if not hosted:
-        build(ocr_device).launch(server_name="127.0.0.1", server_port=port)
-        return
-    samples = sorted(EXAMPLES_DIR.glob("*.jpg"))
-    cache = warm_up(samples, ocr_device, llm_options={})   # CPU host: Ollama's default placement
-    build_hosted(cache).launch(server_name="0.0.0.0", server_port=port)
+def main(ocr_device: str = "gpu:0", port: int = 7860) -> None:
+    build(ocr_device).launch(server_name="127.0.0.1", server_port=port)

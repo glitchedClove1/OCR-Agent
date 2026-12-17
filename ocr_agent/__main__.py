@@ -51,14 +51,20 @@ def main() -> None:
     dm = sub.add_parser("demo", help="local web page: drop a photo, see the JSON and the checks")
     dm.add_argument("--ocr-device", default="gpu:0")
     dm.add_argument("--port", type=int, default=7860)
-    dm.add_argument("--hosted", action="store_true",
-                    help="public mode: no uploads; reads the sample receipts at startup, listens on 0.0.0.0")
+    dm.add_argument("--static", type=Path, metavar="DIR",
+                    help="instead of a web server: read the sample receipts and write a static page to DIR")
+    dm.add_argument("--commit", default="", help=argparse.SUPPRESS)
 
     args = parser.parse_args()
     if args.command == "demo":
+        if args.static:
+            from .demo import EXAMPLES_DIR
+            from .site import build_site
+            device = "cpu" if args.ocr_device == "gpu:0" else args.ocr_device
+            print(f"wrote {build_site(args.static, EXAMPLES_DIR, device, args.commit)}")
+            return
         from .demo import main as demo_main
-        device = "cpu" if args.hosted and args.ocr_device == "gpu:0" else args.ocr_device
-        demo_main(device, args.port, hosted=args.hosted)
+        demo_main(args.ocr_device, args.port)
         return
     if args.command == "extract":
         missing = [str(p) for p in args.images if not p.is_file()]
