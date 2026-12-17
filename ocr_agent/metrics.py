@@ -1,10 +1,10 @@
-"""Error-rate metrics (docs/eval_harness.md §4.2–4.3).
+"""Error-rate metrics (docs/methodology.md).
 
 CER/WER = (substitutions + deletions + insertions) / reference length, computed by jiwer.
 We keep the raw counts, not just the rate, so a whole split can be summarised two ways:
   - pooled:   sum of all edits / sum of all reference lengths (the usual "corpus CER")
   - mean:     average of the per-receipt rates (every receipt weighs the same)
-Field scores (exact match, line-item F1) come later, once something outputs JSON (§5).
+Field scores (exact match, line-item F1) live in fields.py.
 """
 from __future__ import annotations
 

@@ -1,10 +1,10 @@
-"""Turn boxes of text into one reading-order string (docs/eval_harness.md §4).
+"""Turn boxes of text into one reading-order string (docs/methodology.md).
 
 Ground truth and prediction go through the same steps so they can be compared fairly:
-  - measure the photo's tilt and rotate positions level (decision #27),
-  - group into printed lines (GT: by row_id; prediction: by vertical overlap, decision #17),
+  - measure the photo's tilt and rotate positions level,
+  - group into printed lines (GT: by row_id; prediction: by vertical overlap),
   - order lines top to bottom and words left to right,
-  - normalise whitespace only (decision #18).
+  - normalise whitespace only.
 """
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ from typing import Sequence
 
 from .data import Box, Poly, Word, poly_to_box
 
-MIN_LINE_OVERLAP = 0.5     # decision #17: same line if vertical overlap >= 50% of the shorter height
-MIN_LABEL_COVERAGE = 0.5   # decisions #16/#23: a predicted box "overlaps a labelled word" if it
-                           # covers at least 50% of that word's box area (see §4.5)
-MAX_TILT_DEG = 30.0        # decision #27: edges steeper than this are ignored when measuring tilt
+MIN_LINE_OVERLAP = 0.5     # same line if vertical overlap >= 50% of the shorter height
+MIN_LABEL_COVERAGE = 0.5   # a predicted box "overlaps a labelled word" if it
+                           # covers at least 50% of that word's box area
+MAX_TILT_DEG = 30.0        # edges steeper than this are ignored when measuring tilt
                            # (stray vertical text, noise); the photo itself is assumed < 30° off level
 
 
@@ -59,7 +59,7 @@ def _box_poly(b: Box) -> Poly:
     return ((b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3]))
 
 
-# ---------- tilt correction (decision #27) ----------
+# ---------- tilt correction ----------
 
 def estimate_tilt(polys: Sequence[Poly]) -> float:
     """The photo's tilt in radians, from the top edges of the text outlines.
@@ -94,7 +94,7 @@ def level_box(poly: Poly, tilt: float) -> Box:
 # ---------- normalisation ----------
 
 def normalize_whitespace(text: str) -> str:
-    """Decision #18: every run of whitespace (spaces, tabs, line breaks) becomes one space; trim ends.
+    """Every run of whitespace (spaces, tabs, line breaks) becomes one space; trim ends.
     Case and punctuation are kept, because '56.100' vs '56,100' is a real error on a receipt."""
     return " ".join(text.split())
 
@@ -145,7 +145,7 @@ def to_scoring_text(lines: Sequence[str]) -> str:
     return normalize_whitespace("\n".join(lines))
 
 
-# ---------- missed labelled words (decision #29) ----------
+# ---------- missed labelled words ----------
 
 def word_kind(text: str) -> str:
     """Rough kind of a labelled word, to see *what* detection misses."""
@@ -171,7 +171,7 @@ def missed_words(boxes: Sequence[TextBox], words: Sequence[Word],
     return [w for w in words if not any(_covers(tb.box, w.box, min_coverage) for tb in boxes)]
 
 
-# ---------- the decision #16 filter ----------
+# ---------- labelled-text filter ----------
 
 def filter_to_labelled(boxes: Sequence[TextBox], words: Sequence[Word],
                        min_coverage: float = MIN_LABEL_COVERAGE) -> list[TextBox]:

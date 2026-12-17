@@ -1,4 +1,4 @@
-"""Field scoring: compare the agent's JSON with CORD's gt_parse (docs/eval_harness.md §5, decisions #42-#44)."""
+"""Field scoring: compare the agent's JSON with CORD's gt_parse (rules in docs/methodology.md)."""
 from __future__ import annotations
 
 import re
@@ -8,7 +8,7 @@ from rapidfuzz import fuzz
 
 from .schema import AMOUNT_FIELDS, ReceiptData
 
-NAME_SIMILARITY = 0.80  # decision #44: item names match if >= 80 % similar
+NAME_SIMILARITY = 0.80  # item names match if >= 80 % similar
 
 # where each JSON field lives in CORD's gt_parse
 GT_LOCATION = {
@@ -22,7 +22,7 @@ GT_LOCATION = {
 }
 
 
-# ---------- amounts (decision #42) ----------
+# ---------- amounts ----------
 
 def parse_amount(text) -> int | None:
     """'45,500' / '45.500' / 'Rp 45.500' -> 45500; '46636.00' -> 46636 (2 trailing digits = cents);
@@ -60,7 +60,7 @@ def _amount_set(values) -> set[int]:
 
 def gt_amounts(gt_parse: dict, strict: bool = False) -> dict[str, set[int]]:
     """For each field, the set of acceptable values (empty set = the receipt doesn't have it).
-    Decision #65: when CORD has no total_price but has total_etc (a printed total filed under another
+    When CORD has no total_price but has total_etc (a printed total filed under another
     label), total_etc is the total. strict=True gives the old rule (total_price only)."""
     out = {}
     for field, (section, key) in GT_LOCATION.items():
@@ -70,14 +70,14 @@ def gt_amounts(gt_parse: dict, strict: bool = False) -> dict[str, set[int]]:
     return out
 
 
-# ---------- line items (decision #44) ----------
+# ---------- line items ----------
 
 def _norm_name(name: str) -> str:
     return " ".join(str(name).upper().split())
 
 
 def parse_count(text) -> int:
-    """'2' / '2x' / 'x2' / '2.00' -> 2; missing or unreadable -> 1 (decision #44: no count = one item)."""
+    """'2' / '2x' / 'x2' / '2.00' -> 2; missing or unreadable -> 1 (no count = one item)."""
     if text is None:
         return 1
     if isinstance(text, (int, float)):
@@ -94,7 +94,7 @@ class SimpleItem:
 
 
 def gt_items(gt_parse: dict) -> list[SimpleItem]:
-    """Main items of CORD's menu; sub-items (`sub`) are ignored (decision #44)."""
+    """Main items of CORD's menu; sub-items (`sub`) are ignored."""
     items = []
     for it in _as_list(gt_parse.get("menu")):
         name = it.get("nm")
@@ -123,7 +123,7 @@ def gt_sub_names(gt_parse: dict) -> list[str]:
 
 def count_sub_items(pred: list[SimpleItem], gt: list[SimpleItem], subs: list[str]) -> int:
     """Predicted items that match no main item but are >= 80 % similar to a CORD sub-item name.
-    Decision #60: these are neither right nor wrong (CORD's sub-items are ignored on both sides)."""
+    These are neither right nor wrong (CORD's sub-items are ignored on both sides)."""
     n = 0
     for p in pred:
         if subs and not match_items([p], gt) and \
@@ -164,7 +164,7 @@ def score_fields(data: ReceiptData | None, gt_parse: dict) -> dict:
     correct = {}
     for f in AMOUNT_FIELDS:
         pred = parse_amount(getattr(data, f))
-        correct[f] = (pred in gt[f]) if gt[f] else (pred is None)   # decision #43
+        correct[f] = (pred in gt[f]) if gt[f] else (pred is None)
     strict = gt_amounts(gt_parse, strict=True)["total"]
     pred_total = parse_amount(data.total)
     correct_total_strict = (pred_total in strict) if strict else (pred_total is None)
@@ -184,7 +184,7 @@ def summarise_fields(rows: list[dict]) -> dict:
     p = tp / npred if npred else 0.0
     rc = tp / ngt if ngt else 0.0
     f1 = 2 * p * rc / (p + rc) if p + rc else 0.0
-    # decision #60: same, but predicted CORD sub-items (toppings/options) count neither way
+    # same, but predicted CORD sub-items (toppings/options) count neither way
     nsub = sum(r.get("items_pred_sub", 0) for r in rows)
     p2 = tp / (npred - nsub) if npred - nsub else 0.0
     f1_2 = 2 * p2 * rc / (p2 + rc) if p2 + rc else 0.0

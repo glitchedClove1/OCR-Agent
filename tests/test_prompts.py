@@ -1,4 +1,4 @@
-"""Prompt assembly for decision #53: v1 + fixes, one at a time."""
+"""Prompt assembly: v1 + fixes, one at a time."""
 import json
 import re
 
@@ -42,7 +42,7 @@ def test_labels():
     assert prompt_label({"F2", "EX"}) == "p1+EXF2"
 
 
-# ---------- decision #55: worked examples ----------
+# ---------- worked examples ----------
 
 def test_examples_off_by_default():
     assert example_messages(frozenset()) == []

@@ -1,4 +1,4 @@
-"""PaddleOCR wrapper with named configurations (decisions #8, #24, #26, #28).
+"""PaddleOCR wrapper with named configurations.
 
 A "config" is a set of PaddleOCR settings. The benchmark runs the same receipts through each config
 and compares the scores. Everything not listed here stays at PaddleOCR 3.8's default value; the
@@ -12,7 +12,7 @@ from PIL import Image
 
 from .text import TextBox
 
-# The optional pre-processing steps, all OFF for the baseline (decision #24):
+# The optional pre-processing steps, all OFF for the baseline:
 #   doc orientation = turn the whole photo upright, unwarping = flatten curled paper,
 #   textline orientation = fix individual upside-down text lines.
 EXTRAS_OFF = {
@@ -22,12 +22,12 @@ EXTRAS_OFF = {
 }
 
 # Detection looks for text on a shrunk copy of the photo whose longest side is at most 2000 px
-# (decision #26: the server model ran out of the 4 GB GPU memory on 4000 px photos). Recognition
+# (the server model ran out of the 4 GB GPU memory on 4000 px photos). Recognition
 # still reads its cut-outs from the full-resolution photo.
 DETECTION_SIZE = {"text_det_limit_type": "max", "text_det_limit_side_len": 2000}
 
-# Detection thresholds chosen by the missed-digit experiment (decisions #30-#32, validation split,
-# results/digit_experiment.csv). PaddleOCR defaults were text_det_thresh 0.3, text_det_box_thresh 0.6.
+# Detection thresholds chosen by the missed-digit experiment (validation split:
+# fewer missed single digits at no cost in CER). PaddleOCR defaults were text_det_thresh 0.3, text_det_box_thresh 0.6.
 #   thresh     = per-pixel "is this text?" score needed to join a blob
 #   box_thresh = average score a blob needs to become a box (lower keeps small digits like "1")
 
@@ -36,7 +36,7 @@ CONFIGS: dict[str, dict] = {
     "server": {"text_detection_model_name": "PP-OCRv5_server_det",
                "text_recognition_model_name": "PP-OCRv5_server_rec", **EXTRAS_OFF, **DETECTION_SIZE,
                "text_det_thresh": 0.2, "text_det_box_thresh": 0.4},   # val CER 5.07 -> 4.89 %
-    # small, fast; the project's chosen config (decision #33) (download: det 4.7 MB + rec 16.1 MB)
+    # small, fast; the project's chosen config (download: det 4.7 MB + rec 16.1 MB)
     "mobile": {"text_detection_model_name": "PP-OCRv5_mobile_det",
                "text_recognition_model_name": "PP-OCRv5_mobile_rec", **EXTRAS_OFF, **DETECTION_SIZE,
                "text_det_box_thresh": 0.4},                            # val CER 5.11 -> 4.86 %
@@ -52,12 +52,12 @@ class OcrEngine:
         from paddleocr import PaddleOCR  # imported here: slow import, only needed when OCR runs
 
         self.config = config
-        self.overrides = dict(overrides or {})          # from `--set key=value` (decision #28)
+        self.overrides = dict(overrides or {})          # from `--set key=value`
         self.params = {**CONFIGS[config], **self.overrides}
         extra = {}
         if device.startswith("cpu"):
             # Paddle 3.4's oneDNN CPU path crashes on these models ("ConvertPirAttribute2RuntimeAttribute
-            # not support"), so CPU runs use the plain CPU kernels (decision #62).
+            # not support"), so CPU runs use the plain CPU kernels.
             extra["enable_mkldnn"] = False
         self._ocr = PaddleOCR(device=device, **extra, **self.params)
 
@@ -67,7 +67,7 @@ class OcrEngine:
         result = self._ocr.predict(bgr)[0]
         texts, scores = result["rec_texts"], result["rec_scores"]
         boxes = np.asarray(result["rec_boxes"]).reshape(-1, 4)    # rows of x_min, y_min, x_max, y_max
-        polys = np.asarray(result["rec_polys"]).reshape(-1, 4, 2)  # 4 corners each, for tilt (#27)
+        polys = np.asarray(result["rec_polys"]).reshape(-1, 4, 2)  # 4 corners each, for tilt
         return [TextBox(text=str(t), box=tuple(float(v) for v in b), score=float(s),
                         poly=tuple((float(x), float(y)) for x, y in p))
                 for t, b, s, p in zip(texts, boxes, scores, polys)]

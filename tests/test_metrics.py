@@ -1,4 +1,4 @@
-"""Checks that the scoring code computes what docs/eval_harness.md says it does.
+"""Checks that the scoring code computes what docs/methodology.md describes.
 Run from the project folder:  .\\.venv\\Scripts\\python.exe -m pytest
 """
 import math
@@ -7,7 +7,7 @@ import pytest
 
 from ocr_agent.metrics import ErrorCounts, cer, char_errors, mean_rate, pooled_rate, wer, word_errors
 
-# The worked example from docs/eval_harness.md §4.1–4.3
+# A small hand-checked example
 GT = "ICE TEA 2 16.000\nNASI GORENG 1 35.000\nTOTAL 56.100"
 PRED = "ICE TEA 2 16.000\nNASI G0RENG 1 35.000\nTOTAL 56,100"
 
@@ -31,7 +31,7 @@ def test_perfect_reading_is_zero():
 
 
 def test_line_breaks_and_extra_spaces_are_not_errors():
-    # decision #18: whitespace only normalisation
+    # whitespace only normalisation
     assert cer("TOTAL 56.100\nCASH 60.000", "TOTAL   56.100 CASH 60.000 ") == 0
 
 
@@ -41,7 +41,7 @@ def test_case_and_punctuation_still_count():
 
 
 def test_insertions_can_push_cer_above_one():
-    # §4.2: inventing lots of text gives CER > 100 %
+    # inventing lots of text gives CER > 100 %
     assert cer("AB", "AB CD EF GH") > 1
 
 

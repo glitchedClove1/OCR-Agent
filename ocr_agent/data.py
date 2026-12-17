@@ -1,7 +1,7 @@
-"""Load CORD v2 receipts straight from the local parquet files (decision #12).
+"""Load CORD v2 receipts straight from the local parquet files.
 
 One receipt at a time, so the 2.2 GB dataset never has to fit in RAM (the laptop has 7.4 GB).
-See docs/eval_harness.md §3 for what the ground truth looks like and its quirks.
+See docs/methodology.md for what the ground truth looks like and its quirks.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ class Word:
     box: Box
     row_id: int
     category: str  # e.g. "menu.nm", "total.total_price"
-    poly: Poly | None = None  # the tilted outline; used to measure the photo's tilt (decision #27)
+    poly: Poly | None = None  # the tilted outline; used to measure the photo's tilt
 
 
 @dataclass

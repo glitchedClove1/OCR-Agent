@@ -1,11 +1,11 @@
-"""Field scoring (decisions #42-#44) and the version-A arithmetic checks (decision #40)."""
+"""Field scoring and the version-A arithmetic checks."""
 import pytest
 
 from ocr_agent.extract import check_receipt
 from ocr_agent.fields import gt_amounts, gt_items, parse_amount, parse_count, score_fields, summarise_fields
 from ocr_agent.schema import Item, ReceiptData
 
-# validation receipt 0 (docs example) in CORD form
+# validation receipt 0 in CORD form
 GT0 = {"menu": [{"nm": "REAL GANACHE", "cnt": "1", "price": "16,500"},
                 {"nm": "EGG TART", "cnt": "1", "price": "13,000"},
                 {"nm": "PIZZA TOAST", "cnt": "1", "price": "16,000"}],
@@ -85,7 +85,7 @@ def test_checks_catch_wrong_change_and_items():
 
 
 def test_rounding_within_one_percent_passes():
-    # validation receipt 2: 18,181 + 1,818 = 19,999 vs printed total 20,000 (decision #46)
+    # validation receipt 2: 18,181 + 1,818 = 19,999 vs printed total 20,000
     r = ReceiptData(items=[Item(name="S-Ovaltine", count=1, price=20000)], subtotal=18181, tax=1818, total=20000)
     assert check_receipt(r) == []
 
@@ -102,7 +102,7 @@ def test_tax_included_receipt_passes():
 
 
 def test_predicted_sub_item_is_neutral():
-    """Decision #60: a topping CORD stores as a sub-item counts neither as right nor as an extra item."""
+    """A topping CORD stores as a sub-item counts neither as right nor as an extra item."""
     gt = {"menu": [{"nm": "LATTE", "cnt": "1", "price": "30,000",
                     "sub": {"nm": "EXTRA SHOT", "price": "5,000"}}],
           "total": {"total_price": "35,000"}}
@@ -129,7 +129,7 @@ def test_total_etc_is_total_when_total_price_missing():
 
 
 def test_parse_amount_odd_formats():
-    """Plan H9: odd formats seen on receipts. Scoring rules #42 are frozen; these pin today's behaviour."""
+    """Odd formats seen on receipts. The scoring rules are frozen; these pin today's behaviour."""
     from ocr_agent.fields import parse_amount
     cases = {"0": 0, "-": None, "FREE": None, "15 000": 15000, "Rp15.000,-": 15000, "45.500,-": 45500,
              "(2,000)": 2000, "-4,500": 4500, "100.000.00": 100000, "9.500,00": 9500, "Rp. 0000": 0}

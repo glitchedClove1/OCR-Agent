@@ -1,4 +1,4 @@
-"""Python clean-up of the model's answer, using the OCR text as evidence (decision #64).
+"""Python clean-up of the model's answer, using the OCR text as evidence.
 
 Snap ("P1"): the model sometimes keeps the 2 decimals of a printed amount, e.g. "9.500,00" -> 950000
 instead of 9500. If an amount the model gives is NOT printed anywhere on the receipt, but the same
@@ -60,7 +60,7 @@ def snap_amounts(data: ReceiptData, ocr_text: str) -> tuple[ReceiptData, list[st
 
 
 def drop_signs(data: ReceiptData) -> tuple[ReceiptData, list[str]]:
-    """P2 (plan F2): amounts are stored as positive numbers (the schema's rule, and how the scorer reads them),
+    """P2: amounts are stored as positive numbers (the schema's rule, and how the scorer reads them),
     but the model sometimes copies a printed minus sign ("CHANGE -4,500"). The arithmetic checks then fail on a
     correct answer and retries are wasted. Return (fixed copy, list of changes)."""
     fixed = data.model_copy(deep=True)
@@ -78,13 +78,13 @@ def drop_signs(data: ReceiptData) -> tuple[ReceiptData, list[str]]:
 
 
 def has_receipt_text(ocr_text: str) -> bool:
-    """Plan F6: a photo whose OCR text holds no digit at all can't be a receipt (blank, selfie, ...).
+    """A photo whose OCR text holds no digit at all can't be a receipt (blank, selfie, ...).
     Without this guard the model gets empty text and, primed by the worked examples, may invent a receipt."""
     return any(ch.isdigit() for ch in ocr_text)
 
 
 def unverified_amounts(data: ReceiptData | None, ocr_text: str) -> list[str]:
-    """Plan I2: amounts in the answer that are printed nowhere in the OCR text (1 % of amounts on validation,
+    """Amounts in the answer that are printed nowhere in the OCR text (1 % of amounts on validation,
     half of them wrong). Shown to the user as "check these", never changed."""
     if data is None:
         return []

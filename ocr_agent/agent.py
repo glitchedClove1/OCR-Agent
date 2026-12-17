@@ -1,4 +1,4 @@
-"""Version B: tool-calling agent on top of version A (decisions #36, #66).
+"""Version B: tool-calling agent on top of version A.
 
     1. Version A's first attempt, unchanged (same prompt, same examples). If the arithmetic checks pass,
        stop: B costs nothing extra on receipts A already gets right.
@@ -34,8 +34,8 @@ from .text import TextBox, group_lines
 MAX_ROUNDS = 2          # same budget as version A's MAX_RETRIES
 MAX_TOOL_CALLS = 4      # per round
 ZOOM = 2.0              # re-read magnification
-TOOL_PHASE_TOKENS = 300  # cap: with tools on, qwen3 writes long free-text reasoning that drifts (#66)
-MAX_SIDE = 2000         # never send a crop bigger than the OCR detection limit (decision #26)
+TOOL_PHASE_TOKENS = 300  # cap: with tools on, qwen3 writes long free-text reasoning that drifts
+MAX_SIDE = 2000         # never send a crop bigger than the OCR detection limit
 
 TOOL_INSTRUCTIONS = """Your numbers don't add up:
 {errors}
@@ -207,7 +207,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
                 if first > len(lines):
                     return f"error: the receipt has {len(lines)} lines"
                 crop = crop_lines(image, lines, first, last)
-                if os.environ.get("OCR_AGENT_SAVE_CROPS"):          # debug (plan H8): look at what was re-read
+                if os.environ.get("OCR_AGENT_SAVE_CROPS"):          # debug: look at what was re-read
                     d = Path(os.environ["OCR_AGENT_SAVE_CROPS"]); d.mkdir(parents=True, exist_ok=True)
                     crop.save(d / f"crop_{len(list(d.glob('*.png'))):03d}_lines{first}-{last}.png")
                 from .text import pred_lines
@@ -217,7 +217,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
         except Exception as e:  # noqa: BLE001 - a tool error goes back to the model, it doesn't crash the run
             return f"error: {type(e).__name__}: {e}"
 
-    if not has_receipt_text(text):            # plan F6
+    if not has_receipt_text(text):
         res.check_errors = res.first_check_errors = [NO_TEXT]
         return res
     answer()
@@ -237,7 +237,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
             res.output_tokens += resp.eval_count or 0
             calls = resp.message.tool_calls or []
             if not calls:
-                break        # its free text is dropped (#66: long free text drifted into invented receipts)
+                break        # its free text is dropped (long free text drifted into invented receipts)
             messages.append({"role": "assistant", "content": "",
                              "tool_calls": [c.model_dump() for c in calls]})
             round_calls += len(calls[:MAX_TOOL_CALLS])
@@ -249,7 +249,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
             if len(res.tool_calls) >= MAX_TOOL_CALLS * MAX_ROUNDS:
                 break
         if round_calls == 0:
-            # Fallback (#66): the model used no tool, so Python re-reads the lines that hold the amounts.
+            # Fallback: the model used no tool, so Python re-reads the lines that hold the amounts.
             reread = [tool("reread_lines", {"first": a, "last": b}) for a, b in amount_spans(lines, res.data)]
             res.auto_rereads += len(reread)
             if reread:

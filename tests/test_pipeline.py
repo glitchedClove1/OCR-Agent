@@ -1,4 +1,4 @@
-"""Production settings and image loading (decision #59)."""
+"""Production settings and image loading."""
 from PIL import Image
 
 from ocr_agent.extract import FIXES, build_prompt

@@ -1,7 +1,7 @@
-"""How sure is a difference between two runs? Paired bootstrap over receipts (plan I3).
+"""How sure is a difference between two runs? Paired bootstrap over receipts.
 
 With 100 receipts, one receipt = 1 point of accuracy, and the model doesn't even answer identically twice
-(plan H1: 7 of 100 answers changed between two identical runs). So "+2 points" may be luck. The bootstrap
+(7 of 100 answers changed between two identical runs). So "+2 points" may be luck. The bootstrap
 re-draws the 100 receipts at random (with repeats) thousands of times, recomputes both runs' scores on the
 SAME draw each time, and reports the middle 95 % of the differences. If that range contains 0, the
 difference is not shown to be real.

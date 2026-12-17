@@ -12,7 +12,7 @@ from .ocr import CONFIGS, parse_override
 
 def _print_utf8(text: str) -> None:
     """Print any character. On Windows, output redirected to a file or pipe uses the ANSI code page
-    (cp1252), which crashed on OCR text such as '出' (plan F1). Switch stdout to UTF-8 when possible."""
+    (cp1252), which crashed on OCR text such as '出'. Switch stdout to UTF-8 when possible."""
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
@@ -25,7 +25,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     ev = sub.add_parser("eval", help="benchmark an OCR config on a CORD split")
-    ev.add_argument("--split", choices=SPLITS, default="validation")  # test only when asked (#25)
+    ev.add_argument("--split", choices=SPLITS, default="validation")  # test only when asked
     ev.add_argument("--config", choices=sorted(CONFIGS), required=True)
     ev.add_argument("--limit", type=int, default=None, help="only the first N receipts (quick checks)")
     ev.add_argument("--device", default="gpu:0", help="gpu:0 or cpu")
@@ -38,7 +38,7 @@ def main() -> None:
     ag.add_argument("--limit", type=int, default=None)
     ag.add_argument("--think", choices=["true", "false"], default=None,
                     help="qwen3 only: let the model reason before answering (default: model's own default)")
-    ag.add_argument("--fixes", default="", help="prompt v1 fixes to apply, e.g. F1,F2 (decision #53)")
+    ag.add_argument("--fixes", default="", help="prompt v1 fixes to apply, e.g. F1,F2")
     ag.add_argument("--opt", dest="llm_options", action="append", default=[], metavar="KEY=VALUE",
                     help="Ollama model option, e.g. --opt num_gpu=99 --opt num_ctx=4096 (repeatable)")
 

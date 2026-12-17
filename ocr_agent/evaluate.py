@@ -1,11 +1,11 @@
-"""The benchmark loop (docs/eval_harness.md Â§6â€“7).
+"""The benchmark loop (docs/methodology.md).
 
 For one split and one OCR config:
-  1. load the models (timed separately), run one untimed warm-up receipt (decision #19),
+  1. load the models (timed separately), run one untimed warm-up receipt,
   2. for every receipt: OCR it (timed), build GT and predicted text, score CER/WER
-     filtered (headline, decision #16) and raw (diagnostic),
+     filtered to labelled text (headline) and raw (diagnostic),
   3. write results/runs/<YYYYMMDD-HHMM>_<split>_<config>/ with summary.json, receipts.csv,
-     predictions.jsonl (decision #21).
+     predictions.jsonl.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def score_receipt(receipt: Receipt, boxes: list[TextBox]) -> dict:
         "image_id": receipt.image_id,
         "n_boxes": len(boxes),
         "n_boxes_kept": len(kept),
-        "missed_kinds": [word_kind(w.text) for w in missed],          # decision #29
+        "missed_kinds": [word_kind(w.text) for w in missed],
         "all_kinds": [word_kind(w.text) for w in receipt.words],
         "gt_chars": len(gt),
         "char": char_errors(gt, filtered), "word": word_errors(gt, filtered),
@@ -66,13 +66,13 @@ def _summarise(rows: list[dict]) -> dict:
     def block(key_c: str, key_w: str) -> dict:
         cs: list[ErrorCounts] = [r[key_c] for r in rows]
         ws: list[ErrorCounts] = [r[key_w] for r in rows]
-        return {"cer": round(pooled_rate(cs), 4), "wer": round(pooled_rate(ws), 4),        # decision #22
+        return {"cer": round(pooled_rate(cs), 4), "wer": round(pooled_rate(ws), 4),
                 "cer_mean": round(mean_rate(cs), 4), "wer_mean": round(mean_rate(ws), 4)}
     return {"filtered": block("char", "word"), "raw": block("char_raw", "word_raw")}
 
 
 def _missed_summary(rows: list[dict]) -> dict:
-    """Decision #29: labelled words no predicted box covers, by kind, plus extra (filtered-out) boxes."""
+    """Labelled words no predicted box covers, by kind, plus extra (filtered-out) boxes."""
     missed, total = Counter(), Counter()
     for r in rows:
         missed.update(r["missed_kinds"])
@@ -85,7 +85,7 @@ def _missed_summary(rows: list[dict]) -> dict:
 
 
 def load_predictions(ocr_run: Path) -> tuple[dict, dict[int, list[TextBox]]]:
-    """Saved OCR of an earlier run (decision #41): summary + {image_id: boxes}."""
+    """Saved OCR of an earlier run: summary + {image_id: boxes}."""
     summary = json.loads((ocr_run / "summary.json").read_text(encoding="utf-8"))
     boxes = {}
     for line in open(ocr_run / "predictions.jsonl", encoding="utf-8"):
@@ -99,7 +99,7 @@ def load_predictions(ocr_run: Path) -> tuple[dict, dict[int, list[TextBox]]]:
 def run_extraction(ocr_run: Path, model: str, limit: int | None = None, think: bool | None = None,
                    fixes: frozenset[str] = frozenset(), out_root: Path = RESULTS_DIR,
                    llm_options: dict | None = None) -> Path:
-    """Version A (extract.py) on the saved OCR of `ocr_run`, scored against CORD fields (docs Â§5)."""
+    """Version A (extract.py) on the saved OCR of `ocr_run`, scored against CORD fields."""
     import ollama
     from .extract import FIXES, MAX_RETRIES, REL_TOLERANCE, TEMPERATURE, build_prompt, extract, prompt_label
     from .fields import score_fields, summarise_fields
@@ -190,7 +190,7 @@ def run(split: str, config: str, limit: int | None = None, device: str = "gpu:0"
     overrides = dict(overrides or {})
     name = f"{started:%Y%m%d-%H%M}_{split}_{config}"
     if overrides:
-        name += "_" + override_label(overrides)  # decision #28: the change is visible in the name
+        name += "_" + override_label(overrides)  # the change is visible in the name
     if limit:
         name += f"_n{limit}"                      # partial runs are visibly marked
     run_dir = out_root / name
@@ -204,7 +204,7 @@ def run(split: str, config: str, limit: int | None = None, device: str = "gpu:0"
     receipts = iter_receipts(split, limit=limit)
     first = next(receipts)
     t0 = time.perf_counter()
-    engine.read(first.image())                          # warm-up, result discarded (decision #19)
+    engine.read(first.image())                          # warm-up, result discarded
     warmup_s = time.perf_counter() - t0
 
     rows, ocr_times = [], []
@@ -249,7 +249,7 @@ def run(split: str, config: str, limit: int | None = None, device: str = "gpu:0"
                      "python": platform.python_version()},
         "ocr": _summarise(rows),
         "detection": _missed_summary(rows),
-        "fields": None,  # filled in once something outputs JSON (docs Â§5)
+        "fields": None,  # OCR-only run: no JSON to score
         "speed": {"model_load_s": round(model_load_s, 2), "warmup_s": round(warmup_s, 2),
                   "ocr_s_per_receipt": round(sum(ocr_times) / len(ocr_times), 3),
                   "ocr_s_max": round(max(ocr_times), 3), "total_ocr_s": round(sum(ocr_times), 1)},

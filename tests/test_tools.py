@@ -1,4 +1,4 @@
-"""The --set override parsing (decision #28) and the missed-word counter (decision #29)."""
+"""The --set override parsing and the missed-word counter."""
 import pytest
 
 from ocr_agent.data import Word

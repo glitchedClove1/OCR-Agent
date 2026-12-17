@@ -1,4 +1,4 @@
-"""Version A of the agent: plain extraction with Python checks and retries (decisions #36, #39, #40).
+"""Version A of the agent: plain extraction with Python checks and retries.
 
     OCR boxes -> plain text lines -> LLM fills ReceiptData JSON -> Python checks the arithmetic
     -> if a check fails, the errors go back to the LLM -> at most MAX_RETRIES more tries.
@@ -18,13 +18,14 @@ from .postprocess import drop_signs, has_receipt_text, snap_amounts
 from .schema import ReceiptData
 from .text import TextBox, pred_lines
 
-MAX_RETRIES = 2          # decision #40
-REL_TOLERANCE = 0.01     # decision #46: amounts "add up" if within 1 % of the total (shops round)
-TEMPERATURE = 0.0        # decision #47: same input -> same answer, so runs are repeatable
+MAX_RETRIES = 2
+REL_TOLERANCE = 0.01     # amounts "add up" if within 1 % of the total (shops round)
+TEMPERATURE = 0.0        # same input -> same answer, so runs are repeatable
 
 # ---------- prompts ----------
-# v1 = decision #45. v2 = decision #52, failed (models left all amounts empty), kept below for the record.
-# Decision #53: v1 + fixes added one at a time; build_prompt() assembles the variant.
+# v1 is the prompt in use. v2, a longer rule-heavy prompt, failed (the model left all amounts empty);
+# it is kept below for the record.
+# v1 + fixes added one at a time; build_prompt() assembles the variant.
 
 PROMPT_V1 = """You read receipts. You get the OCR text of one receipt, line by line, top to bottom.
 OCR text can contain reading mistakes and text that is not part of the purchase (shop header, address,
@@ -50,18 +51,18 @@ FIXES = {
     "F3": "a percentage is a rate, not an amount; null, not 0",
     "F4": "summary and payment lines are not items",
     "F5": "more helpful retry message",
-    "EX": "two worked examples from the train split (decisions #54, #55)",
+    "EX": "two worked examples from the train split",
     "F6": "common labels per amount (P.Rest = tax, SVC CHG = service, GRAND TOTAL first, Bayar = cash) + drop cents",
     "F7": "a printed 0 is 0, not null",
     "F8": "price is the line total; a count glued to the name is split off",
     "F9": "topping/option lines belong to their item, they are not separate items",
-    "P1": "Python, not prompt: an amount printed with 2 decimals (9.500,00) that the model read x100 is snapped back (decision #64)",
-    "P2": "Python, not prompt: minus signs dropped from amounts before the checks (plan F2)",
-    "T1": "agent B only: qwen3's /no_think switch in the tool step (plan F7)",
-    "T2": "agent B only: tool step capped at 800 tokens instead of 300 (plan F7)",
+    "P1": "Python, not prompt: an amount printed with 2 decimals (9.500,00) that the model read x100 is snapped back",
+    "P2": "Python, not prompt: minus signs dropped from amounts before the checks",
+    "T1": "agent B only: qwen3's /no_think switch in the tool step",
+    "T2": "agent B only: tool step capped at 800 tokens instead of 300",
 }
 
-# Decision #55: train receipts 106 and 477. OCR text = what our mobile OCR config produced for them;
+# Worked examples: train receipts 106 and 477. OCR text = what our mobile OCR config produced for them;
 # answer = CORD's answer key, with counts that aren't printed set to null (the prompt's own rule).
 EXAMPLES = [
     ("Toblerone BanCheese 28,182\n1 Roast Beef Crepes 15,455\nSubTotal: 43,637\nP81 4364\nTotal: 48,001\n"
@@ -166,13 +167,13 @@ become 45500. Copy amounts exactly as printed; never calculate or invent one."""
 
 
 def ocr_text(boxes: list[TextBox]) -> str:
-    """Decision #39: raw OCR of the whole receipt as plain lines in (tilt-corrected) reading order."""
+    """Raw OCR of the whole receipt as plain lines in (tilt-corrected) reading order."""
     return "\n".join(pred_lines(boxes))
 
 
 def check_receipt(r: ReceiptData, rel_tol: float = REL_TOLERANCE) -> list[str]:
-    """Decision #40 arithmetic checks. Each passes if any valid form holds. Returns readable errors.
-    Two amounts count as equal if they differ by at most rel_tol of the total (decision #46)."""
+    """Arithmetic checks. Each passes if any valid form holds. Returns readable errors.
+    Two amounts count as equal if they differ by at most rel_tol of the total."""
     errors = []
     prices = [i.price for i in r.items if i.price is not None]
     scale = r.total or r.subtotal or sum(prices) or 0
@@ -207,7 +208,7 @@ class ExtractionResult:
     output_tokens: int = 0
     transcript: list[dict] = field(default_factory=list)
     snap_changes: list[str] = field(default_factory=list)   # P1 corrections made on the final answer
-    call_prompt_tokens: list[int] = field(default_factory=list)   # prompt size of every model call (plan H3)
+    call_prompt_tokens: list[int] = field(default_factory=list)   # prompt size of every model call
 
     @property
     def passed_checks(self) -> bool:
@@ -217,14 +218,14 @@ class ExtractionResult:
 def extract(boxes: list[TextBox], model: str, client=None, max_retries: int = MAX_RETRIES,
             think: bool | None = None, fixes: frozenset[str] = frozenset(),
             llm_options: dict | None = None) -> ExtractionResult:
-    """Run version A on one receipt's OCR output, with prompt v1 + the given fixes (decision #53)."""
+    """Run version A on one receipt's OCR output, with prompt v1 + the given fixes."""
     import ollama
     client = client or ollama.Client()
     text = ocr_text(boxes)
     messages = [{"role": "system", "content": build_prompt(fixes)}, *example_messages(fixes),
                 {"role": "user", "content": "OCR text:\n" + text}]
     res = ExtractionResult(data=None)
-    if not has_receipt_text(text):            # plan F6: blank / non-receipt photo -> don't ask the model
+    if not has_receipt_text(text):            # blank / non-receipt photo -> don't ask the model
         res.check_errors = [NO_TEXT]
         res.first_check_errors = [NO_TEXT]
         return res

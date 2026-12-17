@@ -1,4 +1,4 @@
-"""The receipt JSON the agent produces (decision #38).
+"""The receipt JSON the agent produces.
 
 Amounts are whole numbers in the receipt's currency units (rupiah on CORD), or null when the receipt
 doesn't print that amount. Pydantic checks the model's answer has this exact shape; its JSON schema is

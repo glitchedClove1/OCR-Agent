@@ -1,4 +1,4 @@
-"""Reading order, line grouping and the labelled-text filter (docs/eval_harness.md §4.1, §4.5)."""
+"""Reading order, line grouping and the labelled-text filter (docs/methodology.md)."""
 import math
 
 import pytest

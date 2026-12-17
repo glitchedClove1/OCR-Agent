@@ -1,9 +1,9 @@
-"""Production pipeline: receipt photo -> OCR -> LLM extraction with checks -> JSON (decision #59).
+"""Production pipeline: receipt photo -> OCR -> LLM extraction with checks -> JSON.
 
     python -m ocr_agent extract photo1.jpg photo2.png [--out results.json] [--ocr-device cpu]
 
 Uses the project's chosen settings (PRODUCTION below). OCR runs on the GPU by default next to the LLM
-(decision #62: tested on 100 receipts, peak 3.9 of 4 GB). If another program uses the GPU, pass
+(tested on 100 receipts, peak 3.9 of 4 GB). If another program uses the GPU, pass
 --ocr-device cpu (slower: 5-12 s per photo).
 """
 from __future__ import annotations
@@ -13,12 +13,12 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-# The configuration that met every validation target (decisions #33, #57, #58, #61, see CLAUDE.md).
+# The configuration that met every validation target.
 PRODUCTION = {
     "ocr_config": "mobile",
     "model": "qwen3:4b",
     "think": False,
-    "fixes": frozenset({"EX", "F2", "F6", "F8", "F9", "P1", "P2"}),   # prompt v1 + examples + label/item fixes + P1 decimals (#64) + P2 signs (#69)
+    "fixes": frozenset({"EX", "F2", "F6", "F8", "F9", "P1", "P2"}),   # prompt v1 + examples + label/item fixes + P1 decimals + P2 signs
     "llm_options": {"num_gpu": 99},     # all layers on the GPU: 2.7x faster than Ollama's default split
 }
 
@@ -59,7 +59,7 @@ class Pipeline:
         from .postprocess import unverified_amounts
         unverified = unverified_amounts(res.data, out["ocr_text"])
         if unverified:
-            out["not_found_on_receipt"] = unverified     # plan I2: check these amounts by hand
+            out["not_found_on_receipt"] = unverified     # check these amounts by hand
         return out
 
 
