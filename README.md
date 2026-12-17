@@ -1,6 +1,7 @@
 # Receipt OCR Agent
 
 [![tests](https://github.com/glitchedClove1/OCR-Agent/actions/workflows/tests.yml/badge.svg)](https://github.com/glitchedClove1/OCR-Agent/actions/workflows/tests.yml)
+[![live demo](https://img.shields.io/badge/live%20demo-sample%20receipts-2ea44f)](https://glitchedclove1.github.io/OCR-Agent/)
 
 Turns a photo of a shop receipt into clean JSON (items, subtotal, tax, total, cash, change), **fully offline
 on a 4 GB laptop GPU**, and checks its own arithmetic before answering.
@@ -15,6 +16,9 @@ photo ──► PaddleOCR (PP-OCRv5 mobile) ──► text lines ──► local
 ![The local demo page: a CORD receipt photo on the left; on the right "The amounts add up", the item and every amount read correctly](docs/demo.png)
 
 *The local demo (`python -m ocr_agent demo`) on a CORD validation receipt.*
+
+**[Live demo page](https://glitchedclove1.github.io/OCR-Agent/):** three sample receipts, read by the real pipeline on a CPU machine each time the app is deployed (GitHub Actions → GitHub Pages). It shows both a
+clean read and a receipt the checks flag for review. To read your own photos, run it locally (below).
 
 ```console
 $ python -m ocr_agent extract examples/cord_val_000_simple.jpg
