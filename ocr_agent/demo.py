@@ -37,8 +37,11 @@ def analyse(image, ocr_device: str = "gpu:0"):
         if "connect" in str(e).lower():
             msg += "\n\nIs Ollama running? Start it with `.\\scripts\\start_ollama.ps1`."
         return msg, [], [], None, ""
-    r = out["receipt"] or {}
-    secs = f"OCR {out['ocr_seconds']} s + LLM {out['llm_seconds']} s, {out['attempts']} attempt(s)"
+    if out["receipt"] is None:                # no receipt text (plan F6) or no valid answer
+        reason = "; ".join(out["check_errors"]) or "The model gave no valid answer."
+        return f"### ⚠️ {reason}", [], [], None, out["ocr_text"]
+    r = out["receipt"]
+    secs =f"OCR {out['ocr_seconds']} s + LLM {out['llm_seconds']} s, {out['attempts']} attempt(s)"
     if out["checks_passed"]:
         status = f"### ✅ The amounts add up\n{secs}"
     else:

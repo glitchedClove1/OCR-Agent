@@ -8,7 +8,7 @@ Get-Process ollama*, llama-server -ErrorAction SilentlyContinue | Stop-Process -
 Start-Sleep 2
 if ($Stop) { "Ollama stopped"; return }
 
-$env:OLLAMA_MODELS = "C:\Users\epicc\.ollama\models"
+$env:OLLAMA_MODELS = Join-Path $env:USERPROFILE ".ollama\models"   # Ollama's default folder, for any user
 if ($Fast) { $env:OLLAMA_FLASH_ATTENTION = "1"; $env:OLLAMA_KV_CACHE_TYPE = "q8_0" }
 else { Remove-Item Env:OLLAMA_FLASH_ATTENTION, Env:OLLAMA_KV_CACHE_TYPE -ErrorAction SilentlyContinue }
 

@@ -57,3 +57,27 @@ def snap_amounts(data: ReceiptData, ocr_text: str) -> tuple[ReceiptData, list[st
             changes.append(f"item {it.name!r} price: {it.price} -> {new}")
             it.price = new
     return fixed, changes
+
+
+def drop_signs(data: ReceiptData) -> tuple[ReceiptData, list[str]]:
+    """P2 (plan F2): amounts are stored as positive numbers (the schema's rule, and how the scorer reads them),
+    but the model sometimes copies a printed minus sign ("CHANGE -4,500"). The arithmetic checks then fail on a
+    correct answer and retries are wasted. Return (fixed copy, list of changes)."""
+    fixed = data.model_copy(deep=True)
+    changes = []
+    for f in AMOUNT_FIELDS:
+        v = getattr(fixed, f)
+        if v is not None and v < 0:
+            setattr(fixed, f, -v)
+            changes.append(f"{f}: {v} -> {-v}")
+    for it in fixed.items:
+        if it.price is not None and it.price < 0:
+            changes.append(f"item {it.name!r} price: {it.price} -> {-it.price}")
+            it.price = -it.price
+    return fixed, changes
+
+
+def has_receipt_text(ocr_text: str) -> bool:
+    """Plan F6: a photo whose OCR text holds no digit at all can't be a receipt (blank, selfie, ...).
+    Without this guard the model gets empty text and, primed by the worked examples, may invent a receipt."""
+    return any(ch.isdigit() for ch in ocr_text)

@@ -3,10 +3,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .data import SPLITS
 from .ocr import CONFIGS, parse_override
+
+
+def _print_utf8(text: str) -> None:
+    """Print any character. On Windows, output redirected to a file or pipe uses the ANSI code page
+    (cp1252), which crashed on OCR text such as '出' (plan F1). Switch stdout to UTF-8 when possible."""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+    print(text)
 
 
 def main() -> None:
@@ -53,9 +64,9 @@ def main() -> None:
         from .pipeline import extract_images
         results = extract_images(args.images, ocr_device=args.ocr_device, model=args.model)
         text = json.dumps(results if len(results) > 1 else results[0], indent=2, ensure_ascii=False)
-        print(text)
-        if args.out:
+        if args.out:                       # save first: printing can't lose the results
             args.out.write_text(text, encoding="utf-8")
+        _print_utf8(text)
         return
     if args.command == "agent-eval":
         from .evaluate import run_extraction

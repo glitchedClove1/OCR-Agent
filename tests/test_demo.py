@@ -32,3 +32,14 @@ def test_analyse_flags_failed_checks(monkeypatch):
 
 def test_analyse_without_image():
     assert "Upload" in demo.analyse(None)[0]
+
+
+def test_analyse_no_receipt_text(monkeypatch):
+    class Empty:
+        def read(self, image):
+            return {"ocr_seconds": 0.5, "llm_seconds": 0.0, "attempts": 0, "ocr_text": "",
+                    "checks_passed": False, "check_errors": ["No receipt text found: the OCR read no numbers."],
+                    "receipt": None}
+    monkeypatch.setattr(demo, "_pipe", Empty())
+    status, items, amounts, js, ocr = demo.analyse(Image.new("RGB", (10, 10)))
+    assert "No receipt text" in status and items == [] and js is None

@@ -4,7 +4,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 
-# Dataset (2.2 GB, downloaded by scripts/setup_venv.ps1 / ocr_agent.data)
+# Dataset (2.2 GB): python scripts/download_cord.py
 data/
 
 # Large per-run debug images (re-creatable with scripts/inspect_run.py)

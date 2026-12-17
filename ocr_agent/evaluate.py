@@ -121,7 +121,7 @@ def run_extraction(ocr_run: Path, model: str, limit: int | None = None, think: b
     client = ollama.Client()
 
     rows, outs, ids = [], [], []
-    with open(run_dir / "outputs.jsonl", "w", encoding="utf-8") as out_f:
+    with open(run_dir / "outputs.jsonl", "w", encoding="utf-8", newline="\n") as out_f:
         for i, receipt in enumerate(iter_receipts(split, limit=limit), start=1):
             res = extract(boxes_by_id[receipt.image_id], model, client=client, think=think, fixes=fixes,
                           llm_options=llm_options)
@@ -208,7 +208,7 @@ def run(split: str, config: str, limit: int | None = None, device: str = "gpu:0"
     warmup_s = time.perf_counter() - t0
 
     rows, ocr_times = [], []
-    with open(run_dir / "predictions.jsonl", "w", encoding="utf-8") as pred_f, \
+    with open(run_dir / "predictions.jsonl", "w", encoding="utf-8", newline="\n") as pred_f, \
          open(run_dir / "receipts.csv", "w", newline="", encoding="utf-8") as csv_f:
         writer = csv.DictWriter(csv_f, fieldnames=CSV_COLUMNS)
         writer.writeheader()

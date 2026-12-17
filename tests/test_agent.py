@@ -94,3 +94,11 @@ def test_fallback_rereads_when_model_calls_no_tool():
     final_msgs = client.calls[-1]["messages"]
     assert not any("very long time" in m["content"] for m in final_msgs)          # free text dropped
     assert any("zoomed into the photo" in m["content"] for m in final_msgs)
+
+
+def test_t1_t2_switches():
+    client = FakeClient()
+    run_agent(Image.new("RGB", (300, 120)), BOXES, FakeOcr(), "fake", client=client, fixes=frozenset({"T1", "T2"}))
+    tool_call = client.calls[1]
+    assert tool_call["options"]["num_predict"] == 800
+    assert any(m["content"].endswith("/no_think") for m in tool_call["messages"] if m["role"] == "user")

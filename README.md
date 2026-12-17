@@ -78,25 +78,39 @@ model (same accuracy, 3× slower, doesn't fit next to the LLM), a "printed 0 is 
 
 ## Run it
 
-Requirements: Windows or Linux, Python 3.12, NVIDIA GPU with ≥ 4 GB (CPU works, slower),
-[Ollama](https://ollama.com).
+Requirements: Python 3.12, [Ollama](https://ollama.com), and ideally an NVIDIA GPU with ≥ 4 GB
+(CPU works, slower). Developed and tested on Windows 11; the Python code is cross-platform, but the
+helper scripts in `scripts/*.ps1` are PowerShell.
 
 ```powershell
+# 1. Environment
 python -m venv .venv; .venv\Scripts\activate
-pip install -r requirements.txt          # paddlepaddle-gpu: see scripts/setup_venv.ps1 for the CUDA wheel index
+
+# 2. PaddlePaddle comes from Paddle's own package server (PyPI doesn't carry these builds). Pick one:
+pip install paddlepaddle-gpu==3.4.0 -i https://www.paddlepaddle.org.cn/packages/stable/cu129/   # NVIDIA GPU, CUDA 12.9
+pip install paddlepaddle==3.4.0     -i https://www.paddlepaddle.org.cn/packages/stable/cpu/     # CPU only
+
+# 3. Everything else
+pip install -r requirements.txt
+
+# 4. The language model (2.5 GB) and its server
 ollama pull qwen3:4b
 .\scripts\start_ollama.ps1               # or: ollama serve
+
+# 5. Use it (the OCR models, ~20 MB, download automatically on first use)
 python -m ocr_agent extract photo1.jpg photo2.jpg --out answers.json
-python -m ocr_agent extract photo.jpg --ocr-device cpu   # if the GPU is busy
+python -m ocr_agent extract photo.jpg --ocr-device cpu   # CPU build, or if the GPU is busy
+python -m ocr_agent demo                                 # web page on http://127.0.0.1:7860
 ```
 
-Reproduce the benchmark (CORD downloads to `data/`, 2.2 GB):
+Reproduce the benchmark (needs the CORD dataset, 2.2 GB):
 
 ```powershell
+python scripts/download_cord.py                                     # into data/cord-v2/
 python -m ocr_agent eval --split validation --config mobile        # OCR only
-python scripts/final_test_run.py --split validation                # OCR + LLM, end to end
+python scripts/endtoend_run.py --split validation                  # OCR + LLM, end to end
 python scripts/compare_extraction.py results/runs/<run1> results/runs/<run2>
-python -m pytest                                                     # 80+ unit tests
+python -m pytest                                                    # unit tests (no GPU or dataset needed)
 ```
 
 ## Code map

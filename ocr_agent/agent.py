@@ -22,8 +22,9 @@ from dataclasses import dataclass, field
 from PIL import Image
 from pydantic import ValidationError
 
-from .extract import TEMPERATURE, ExtractionResult, build_prompt, check_receipt, example_messages
-from .postprocess import snap_amounts
+from .extract import (NO_TEXT, TEMPERATURE, ExtractionResult, build_prompt, check_receipt, clean_answer,
+                      example_messages)
+from .postprocess import has_receipt_text
 from .fields import parse_amount
 from .schema import AMOUNT_FIELDS, ReceiptData
 from .text import TextBox, group_lines
@@ -166,7 +167,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
     text = "\n".join(l.text for l in lines)
     numbered = "\n".join(f"{i}: {l.text}" for i, l in enumerate(lines, start=1))
     opts = {"temperature": TEMPERATURE, **(llm_options or {})}
-    tool_opts = {**opts, "num_predict": TOOL_PHASE_TOKENS}
+    tool_opts = {**opts, "num_predict": 800 if "T2" in fixes else TOOL_PHASE_TOKENS}
     kw = {"think": think} if think is not None else {}
     schema = ReceiptData.model_json_schema()
     messages = [{"role": "system", "content": build_prompt(fixes)}, *example_messages(fixes),
@@ -189,8 +190,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
             if res.data is None:
                 res.check_errors = ["no valid JSON"]
             return
-        if "P1" in fixes:
-            data, res.snap_changes = snap_amounts(data, text)
+        data, res.snap_changes = clean_answer(data, text, fixes)
         res.data = data
         res.check_errors = check_receipt(data)
 
@@ -211,6 +211,9 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
         except Exception as e:  # noqa: BLE001 - a tool error goes back to the model, it doesn't crash the run
             return f"error: {type(e).__name__}: {e}"
 
+    if not has_receipt_text(text):            # plan F6
+        res.check_errors = res.first_check_errors = [NO_TEXT]
+        return res
     answer()
     res.first_check_errors = list(res.check_errors)
     for _ in range(MAX_ROUNDS):
@@ -219,7 +222,7 @@ def run_agent(image: Image.Image, boxes: list[TextBox], ocr_engine, model: str, 
         res.used_agent = True
         errors = "\n".join(f"- {e}" for e in res.check_errors)
         messages.append({"role": "user", "content": TOOL_INSTRUCTIONS.format(
-            errors=errors, numbered=numbered, max_calls=MAX_TOOL_CALLS)})
+            errors=errors, numbered=numbered, max_calls=MAX_TOOL_CALLS) + (" /no_think" if "T1" in fixes else "")})
         round_calls = 0
         for _ in range(MAX_TOOL_CALLS + 1):
             resp = client.chat(model=model, messages=messages, tools=TOOLS, options=tool_opts, **kw)

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
-from .postprocess import snap_amounts
+from .postprocess import drop_signs, has_receipt_text, snap_amounts
 from .schema import ReceiptData
 from .text import TextBox, pred_lines
 
@@ -56,6 +56,9 @@ FIXES = {
     "F8": "price is the line total; a count glued to the name is split off",
     "F9": "topping/option lines belong to their item, they are not separate items",
     "P1": "Python, not prompt: an amount printed with 2 decimals (9.500,00) that the model read x100 is snapped back (decision #64)",
+    "P2": "Python, not prompt: minus signs dropped from amounts before the checks (plan F2)",
+    "T1": "agent B only: qwen3's /no_think switch in the tool step (plan F7)",
+    "T2": "agent B only: tool step capped at 800 tokens instead of 300 (plan F7)",
 }
 
 # Decision #55: train receipts 106 and 477. OCR text = what our mobile OCR config produced for them;
@@ -101,6 +104,21 @@ _INSERTS = {
     "F9": ("\n  Topping or option lines printed under an item (often starting with \"+\" or \"-\", or with no"
            "\n  price) belong to that item: do not list them as separate items."),
 }
+NO_TEXT = "No receipt text found: the OCR read no numbers in this photo."
+
+
+def clean_answer(data: ReceiptData, text: str, fixes) -> tuple[ReceiptData, list[str]]:
+    """Python clean-ups of one answer (P2 signs, then P1 decimals). Returns (data, readable changes)."""
+    changes: list[str] = []
+    if "P2" in fixes:
+        data, c = drop_signs(data)
+        changes += c
+    if "P1" in fixes:
+        data, c = snap_amounts(data, text)
+        changes += c
+    return data, changes
+
+
 RETRY_HINT = ("Find the OCR lines that hold these amounts and copy them exactly as printed. If total or "
               "another amount is null, look for its label.")
 
@@ -205,6 +223,10 @@ def extract(boxes: list[TextBox], model: str, client=None, max_retries: int = MA
     messages = [{"role": "system", "content": build_prompt(fixes)}, *example_messages(fixes),
                 {"role": "user", "content": "OCR text:\n" + text}]
     res = ExtractionResult(data=None)
+    if not has_receipt_text(text):            # plan F6: blank / non-receipt photo -> don't ask the model
+        res.check_errors = [NO_TEXT]
+        res.first_check_errors = [NO_TEXT]
+        return res
     t0 = time.perf_counter()
     for attempt in range(1, max_retries + 2):
         res.attempts = attempt
@@ -221,8 +243,7 @@ def extract(boxes: list[TextBox], model: str, client=None, max_retries: int = MA
             res.invalid_json += 1
             feedback = f"Your answer was not valid JSON for the schema: {str(e)[:300]}. Answer again."
         else:
-            if "P1" in fixes:
-                data, res.snap_changes = snap_amounts(data, text)
+            data, res.snap_changes = clean_answer(data, text, fixes)
             res.data = data
             res.check_errors = check_receipt(data)
             if attempt == 1:
