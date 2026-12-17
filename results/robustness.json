@@ -1,0 +1,94 @@
+{
+  "blank_white": {
+    "ok": true,
+    "receipt": false,
+    "total": null,
+    "n_items": null,
+    "checks_passed": false,
+    "errors": [
+      "No receipt text found: the OCR read no numbers in this photo."
+    ],
+    "not_found_on_receipt": null,
+    "ocr_lines": 0,
+    "seconds": 3.8,
+    "gpu_mb_after": 3189
+  },
+  "random_noise": {
+    "ok": true,
+    "receipt": false,
+    "total": null,
+    "n_items": null,
+    "checks_passed": false,
+    "errors": [
+      "No receipt text found: the OCR read no numbers in this photo."
+    ],
+    "not_found_on_receipt": null,
+    "ocr_lines": 0,
+    "seconds": 0.9,
+    "gpu_mb_after": 3219
+  },
+  "text_no_numbers": {
+    "ok": true,
+    "receipt": false,
+    "total": null,
+    "n_items": null,
+    "checks_passed": false,
+    "errors": [
+      "No receipt text found: the OCR read no numbers in this photo."
+    ],
+    "not_found_on_receipt": null,
+    "ocr_lines": 1,
+    "seconds": 1.1,
+    "gpu_mb_after": 3335
+  },
+  "huge_4000x6000": {
+    "ok": true,
+    "receipt": true,
+    "total": 45500,
+    "n_items": 3,
+    "checks_passed": true,
+    "errors": [],
+    "not_found_on_receipt": null,
+    "ocr_lines": 6,
+    "seconds": 12.1,
+    "gpu_mb_after": 3753
+  },
+  "transparent_png": {
+    "ok": true,
+    "receipt": true,
+    "total": 45500,
+    "n_items": 3,
+    "checks_passed": true,
+    "errors": [],
+    "not_found_on_receipt": null,
+    "ocr_lines": 6,
+    "seconds": 6.3,
+    "gpu_mb_after": 3753
+  },
+  "exif_rotated": {
+    "ok": true,
+    "receipt": true,
+    "total": 45500,
+    "n_items": 3,
+    "checks_passed": true,
+    "errors": [],
+    "not_found_on_receipt": null,
+    "ocr_lines": 6,
+    "seconds": 6.2,
+    "gpu_mb_after": 3753
+  },
+  "two_receipts": {
+    "ok": true,
+    "receipt": true,
+    "total": 15000,
+    "n_items": 3,
+    "checks_passed": false,
+    "errors": [
+      "The item prices add up to 45500, but subtotal is 13636 and total is 15000. One of them should equal the sum of the item prices."
+    ],
+    "not_found_on_receipt": null,
+    "ocr_lines": 9,
+    "seconds": 21.5,
+    "gpu_mb_after": 3753
+  }
+}

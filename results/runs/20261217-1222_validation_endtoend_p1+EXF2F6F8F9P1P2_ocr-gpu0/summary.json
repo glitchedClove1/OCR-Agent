@@ -1,0 +1,64 @@
+{
+  "run": "20261217-1222_validation_endtoend_p1+EXF2F6F8F9P1P2_ocr-gpu0",
+  "kind": "end-to-end (decision #41)",
+  "split": "validation",
+  "n_receipts": 100,
+  "started": "2026-12-17T12:22:47",
+  "production": {
+    "ocr_config": "mobile",
+    "model": "qwen3:4b",
+    "think": false,
+    "fixes": "p1+EXF2F6F8F9P1P2",
+    "llm_options": {
+      "num_gpu": 99
+    }
+  },
+  "ocr_device": "gpu:0",
+  "ids": null,
+  "agent": "A",
+  "fields": {
+    "accuracy": {
+      "subtotal": 0.92,
+      "tax": 0.94,
+      "service": 1.0,
+      "discount": 0.98,
+      "total": 0.96,
+      "cash": 0.98,
+      "change": 0.94,
+      "total_strict": 0.96
+    },
+    "receipts_with_field": {
+      "subtotal": 67,
+      "tax": 47,
+      "service": 13,
+      "discount": 6,
+      "total": 98,
+      "cash": 64,
+      "change": 64
+    },
+    "items": {
+      "precision": 0.6902,
+      "recall": 0.7964,
+      "f1": 0.7395,
+      "tp": 176,
+      "predicted": 255,
+      "ground_truth": 221,
+      "predicted_sub_items": 29,
+      "precision_subs_neutral": 0.7788,
+      "f1_subs_neutral": 0.7875
+    }
+  },
+  "speed": {
+    "ocr_s_per_receipt": 0.36,
+    "llm_s_per_receipt": 6.35,
+    "total_s_per_receipt": 6.71,
+    "llm_s_max": 39.61
+  },
+  "memory": {
+    "gpu_peak_mb_whole_card": 3881
+  },
+  "checks_passed": 0.76,
+  "checks_passed_first_try": 0.73,
+  "agent_used_on": 0,
+  "tool_calls": {}
+}
