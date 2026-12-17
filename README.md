@@ -115,7 +115,8 @@ Things that were tried and **dropped** because the numbers said so:
 
 Requirements: Python 3.12, [Ollama](https://ollama.com), and ideally an NVIDIA GPU with ≥ 4 GB
 (CPU works, slower). Developed and tested on Windows 11; the Python code is cross-platform, but the
-helper scripts in `scripts/*.ps1` are PowerShell.
+helper scripts in `scripts/*.ps1` are PowerShell. The steps below were checked on the development machine and
+against the package servers, but not yet from scratch on a second computer.
 
 ```powershell
 # 1. Environment

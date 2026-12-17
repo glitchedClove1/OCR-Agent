@@ -17,3 +17,5 @@ results/runs/*_PARTIAL/
 !results/setup.log
 Thumbs.db
 .vscode/
+# Private working notes (kept local)
+docs/plan_2026-12-18.md
