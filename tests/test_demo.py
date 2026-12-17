@@ -43,3 +43,24 @@ def test_analyse_no_receipt_text(monkeypatch):
     monkeypatch.setattr(demo, "_pipe", Empty())
     status, items, amounts, js, ocr = demo.analyse(Image.new("RGB", (10, 10)))
     assert "No receipt text" in status and items == [] and js is None
+
+
+def test_warm_up_reads_every_sample(monkeypatch, tmp_path):
+    monkeypatch.setattr(demo, "_pipe", FakePipe(True))
+    paths = []
+    for name in ("cord_val_000_simple.jpg", "cord_val_085_tax.jpg"):
+        Image.new("RGB", (10, 10)).save(tmp_path / name)
+        paths.append(tmp_path / name)
+    cache = demo.warm_up(paths)
+    assert list(cache) == ["Simple receipt", "Receipt with tax"]
+    path, outputs, secs = cache["Receipt with tax"]
+    assert path.endswith("085_tax.jpg") and "add up" in outputs[0] and secs >= 0
+
+
+def test_hosted_demo_has_no_upload(monkeypatch, tmp_path):
+    gr = __import__("pytest").importorskip("gradio")
+    monkeypatch.setattr(demo, "_pipe", FakePipe(True))
+    Image.new("RGB", (10, 10)).save(tmp_path / "x_simple.jpg")
+    app = demo.build_hosted(demo.warm_up([tmp_path / "x_simple.jpg"]))
+    images = [b for b in app.blocks.values() if isinstance(b, gr.Image)]
+    assert images and all(not b.interactive for b in images)

@@ -51,11 +51,14 @@ def main() -> None:
     dm = sub.add_parser("demo", help="local web page: drop a photo, see the JSON and the checks")
     dm.add_argument("--ocr-device", default="gpu:0")
     dm.add_argument("--port", type=int, default=7860)
+    dm.add_argument("--hosted", action="store_true",
+                    help="public mode: no uploads; reads the sample receipts at startup, listens on 0.0.0.0")
 
     args = parser.parse_args()
     if args.command == "demo":
         from .demo import main as demo_main
-        demo_main(args.ocr_device, args.port)
+        device = "cpu" if args.hosted and args.ocr_device == "gpu:0" else args.ocr_device
+        demo_main(device, args.port, hosted=args.hosted)
         return
     if args.command == "extract":
         missing = [str(p) for p in args.images if not p.is_file()]

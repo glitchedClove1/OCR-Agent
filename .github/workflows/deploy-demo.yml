@@ -1,0 +1,39 @@
+name: deploy-demo
+# Publishes the live demo to the Hugging Face Space named in the repository variable HF_SPACE
+# (e.g. <hf-user>/receipt-ocr-agent), using the repository secret HF_TOKEN. Runs after the tests pass on
+# main when the app changes, or by hand (Actions tab > deploy-demo > Run workflow).
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+jobs:
+  deploy:
+    if: >-
+      vars.HF_SPACE != '' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+      - name: Skip if the app did not change
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
+             git diff --name-only HEAD~1 HEAD | grep -qE '^(ocr_agent/|examples/|deploy/|requirements.txt)'; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.deploy == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.changed.outputs.deploy == 'true'
+        run: pip install huggingface_hub
+      - if: steps.changed.outputs.deploy == 'true'
+        run: python deploy/push_space.py "${{ vars.HF_SPACE }}"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          GITHUB_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
