@@ -60,8 +60,8 @@ def analyse(image, ocr_device: str = "gpu:0"):
 
 def build(ocr_device: str = "gpu:0"):
     import gradio as gr
-    with gr.Blocks(title="Receipt OCR Agent") as app:
-        gr.Markdown("# Receipt OCR Agent\nPhoto → PaddleOCR → local LLM (qwen3:4b) → JSON, with arithmetic "
+    with gr.Blocks(title="Receipt OCR") as app:
+        gr.Markdown("# Receipt OCR\nPhoto → PaddleOCR → local LLM (qwen3:4b) → JSON, with arithmetic "
                     "checks and retries. Everything runs on this computer.")
         with gr.Row():
             with gr.Column(scale=1):

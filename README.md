@@ -1,10 +1,12 @@
-# Receipt OCR Agent
+# Receipt OCR: an LLM pipeline that checks its own arithmetic
 
 [![tests](https://github.com/glitchedClove1/OCR-Agent/actions/workflows/tests.yml/badge.svg)](https://github.com/glitchedClove1/OCR-Agent/actions/workflows/tests.yml)
 [![live demo](https://img.shields.io/badge/live%20demo-sample%20receipts-2ea44f)](https://glitchedclove1.github.io/OCR-Agent/)
 
 Turns a photo of a shop receipt into clean JSON (items, subtotal, tax, total, cash, change), **fully offline
-on a 4 GB laptop GPU**, and checks its own arithmetic before answering.
+on a 4 GB laptop GPU**. Two pretrained models do the reading: PaddleOCR turns the photo into text, and a local
+LLM (qwen3:4b) fills in the fields. Python then checks the arithmetic, and when the amounts don't add up, the
+LLM is told what is wrong and tries again.
 
 ```
 photo ──► PaddleOCR (PP-OCRv5 mobile) ──► text lines ──► local LLM (qwen3:4b via Ollama) ──► JSON
@@ -44,6 +46,11 @@ $ python -m ocr_agent extract examples/cord_val_000_simple.jpg
 cash − total = change) even after retries, so a person should check that receipt. Amounts that appear
 nowhere in the OCR text are listed under `not_found_on_receipt`. A photo with no numbers in it (blank page,
 selfie) gets "No receipt text found" instead of a made-up answer.
+
+**Pipeline, not autonomous agent.** The steps above are fixed by the code; the LLM does one job (text →
+fields) and never chooses what to do next. A tool-calling **agent** version, where the model decides when to
+re-read parts of the photo or use a calculator, was also built and measured. With a 4B model it was slower
+and no more accurate, so it is not used ([methodology](docs/methodology.md), §4).
 
 ## Results
 

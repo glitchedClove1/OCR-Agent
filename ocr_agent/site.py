@@ -161,12 +161,12 @@ def render(records: list[dict], out_dir: Path, commit: str = "") -> Path:
     stats = "".join(f'<div class="stat"><b>{v}</b><span>{k}</span></div>' for v, k in STATS)
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Receipt OCR Agent: live demo</title>
+<title>Receipt OCR: live demo</title>
 <meta name="description" content="Receipt photo to checked JSON with PaddleOCR and a local LLM: live results.">
 <style>{CSS}</style></head><body>
 <header><div class="wrap">
-<span class="tag">Live demo · runs fully offline</span>
-<h1>Receipt OCR Agent</h1>
+<span class="tag">Live demo · LLM pipeline · runs fully offline</span>
+<h1>Receipt OCR</h1>
 <p>Turns a photo of a shop receipt into clean JSON (items, subtotal, tax, total, cash, change), and checks its
 own arithmetic before answering. Everything runs locally on a 4 GB laptop GPU, with no cloud API.</p>
 <div class="buttons"><a class="btn" href="{REPO_URL}">View on GitHub</a>
