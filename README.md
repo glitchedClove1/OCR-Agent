@@ -12,6 +12,10 @@ photo ──► PaddleOCR (PP-OCRv5 mobile) ──► text lines ──► local
                                                                   Python checks, up to 2 retries
 ```
 
+![The local demo page: a CORD receipt photo on the left; on the right "The amounts add up", the item and every amount read correctly](docs/demo.png)
+
+*The local demo (`python -m ocr_agent demo`) on a CORD validation receipt.*
+
 ```console
 $ python -m ocr_agent extract examples/cord_val_000_simple.jpg
 {
