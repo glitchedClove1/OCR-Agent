@@ -18,7 +18,7 @@ PRODUCTION = {
     "ocr_config": "mobile",
     "model": "qwen3:4b",
     "think": False,
-    "fixes": frozenset({"EX", "F2", "F6", "F8", "F9", "P1"}),   # prompt v1 + examples + label/item fixes + P1 snap (#64)
+    "fixes": frozenset({"EX", "F2", "F6", "F8", "F9", "P1", "P2"}),   # prompt v1 + examples + label/item fixes + P1 decimals (#64) + P2 signs (#69)
     "llm_options": {"num_gpu": 99},     # all layers on the GPU: 2.7x faster than Ollama's default split
 }
 
